@@ -74,7 +74,10 @@ It repeats this until the model writes a final answer.
 
 **Safety design (a common interview topic):**
 - A `SupportTools` instance is created **per reply** and holds the customer's account id. The model never sends an account id, so it can't read another customer's data.
-- Actions that change data need `customerConfirmed=true`. The prompt tells the model to ask first, and the tool still refuses without it.
+- `change_plan`, `set_roaming` and `request_refund` do not change the account. They check the rules and save a `PendingAction`, and the browser shows a Confirm card.
+- Only `PendingActionService.ConfirmAsync`, called by the customer's own Confirm button, runs the change. It checks the owner, the 10-minute expiry and the business rules again.
+- `Status` is an EF Core concurrency token, so a double click runs the change once.
+- Earlier versions used a `customerConfirmed` tool parameter. The model filled that in itself, so it was not a real control.
 - Business rules run in the domain (`ChangePlan`). If one fails, the tool returns `NOT ALLOWED: <reason>` and the model explains it politely.
 
 ## 5. RAG: how the AI knows the policies
@@ -122,7 +125,7 @@ dotnet ef migrations add Initial -p src/SmartSupport.Infrastructure -s src/Smart
 
 - **Why Clean Architecture?** Testable business rules, and providers (DB, LLM) can be swapped.
 - **Scoped vs singleton?** DbContext is scoped because it isn't thread-safe. A singleton that needs it creates a scope.
-- **How do you stop the AI doing something wrong?** Tools are bound to the current customer, actions need confirmation, rules are enforced in code, and the model only sees tool results.
+- **How do you stop the AI doing something wrong?** Tools are bound to the current customer, account changes need the customer to press a Confirm button the model cannot reach, rules are enforced in code, and the model only sees tool results.
 - **Why hybrid search?** Embeddings miss exact codes and product names, and keywords miss paraphrases. RRF combines both without tuning weights.
 - **How does streaming work?** `GetStreamingResponseAsync` returns an `IAsyncEnumerable`, and each text piece is pushed with SignalR to the conversation group.
 - **Why background workers?** Embedding is slow and can fail. The API returns immediately and the article status shows the progress.

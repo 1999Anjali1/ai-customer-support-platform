@@ -17,6 +17,7 @@ const NAV: NavItem[] = [
   { path: '/my-tickets', label: 'myTickets', icon: '🎫', roles: ['Customer'] },
   { path: '/agent', label: 'agentConsole', icon: '🎧', roles: ['Agent', 'Admin'] },
   { path: '/tickets', label: 'tickets', icon: '🎫', roles: ['Agent', 'Admin'] },
+  { path: '/refunds', label: 'refunds', icon: '💳', roles: ['Agent', 'Admin'] },
   { path: '/knowledge', label: 'knowledge', icon: '📚', roles: ['Agent', 'Admin'] },
   { path: '/analytics', label: 'analytics', icon: '📊', roles: ['Agent', 'Admin'] }
 ];

@@ -60,6 +60,20 @@ const COLORS = {
           <strong>{{ d.openTickets }}</strong>
           <span class="muted small">{{ d.ticketsCreatedByAi }} opened by AI</span>
         </div>
+        <div class="kpi card">
+          <small>Refunds to review</small>
+          <strong>{{ d.pendingRefunds }}</strong>
+        </div>
+        <div class="kpi card">
+          <small>AI reply time</small>
+          <strong>{{ d.averageReplySeconds === null ? '–' : (d.averageReplySeconds | number: '1.1-1') + ' s' }}</strong>
+          <span class="muted small">average of {{ d.measuredAiReplies }} replies</span>
+        </div>
+        <div class="kpi card">
+          <small>Tokens per reply</small>
+          <strong>{{ d.averageTokensPerReply === null ? '–' : (d.averageTokensPerReply | number: '1.0-0') }}</strong>
+          <span class="muted small">input + output, average</span>
+        </div>
       </div>
     }
 

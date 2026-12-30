@@ -145,9 +145,9 @@ label.btn { color: var(--text); font-size: 0.9rem; }
   background: #f1eeeb;
   color: var(--muted);
 }
-.status.paid, .status.indexed, .status.resolved, .status.closed, .status.bot { background: var(--green-50); color: var(--green); }
-.status.unpaid, .status.pending, .status.waitingforagent, .status.open { background: var(--amber-50); color: var(--amber); }
-.status.overdue, .status.failed { background: var(--red-50); color: var(--red); }
+.status.paid, .status.indexed, .status.resolved, .status.closed, .status.approved, .status.bot { background: var(--green-50); color: var(--green); }
+.status.unpaid, .status.pending, .status.pendingreview, .status.waitingforagent, .status.open { background: var(--amber-50); color: var(--amber); }
+.status.overdue, .status.failed, .status.rejected { background: var(--red-50); color: var(--red); }
 .status.withagent, .status.inprogress { background: var(--blue-50); color: var(--blue); }
 
 .chip {
@@ -296,6 +296,13 @@ label.btn { color: var(--text); font-size: 0.9rem; }
 @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: 0.4; } 40% { transform: translateY(-4px); opacity: 1; } }
 
 .suggestions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.6rem 1rem 0; }
+.confirm-card {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
+  margin: 0.75rem 1rem; padding: 0.85rem 1rem;
+  background: var(--maroon-50); border: 1px solid var(--maroon); border-radius: var(--radius-sm);
+}
+.confirm-card p { margin: 0.15rem 0; }
+.confirm-card .grow { min-width: 220px; }
 .composer { display: flex; gap: 0.5rem; padding: 0.85rem 1rem; border-top: 1px solid var(--border); background: #fff; }
 .composer input, .composer textarea { flex: 1; }
 
@@ -344,6 +351,8 @@ td select { padding: 0.3rem 0.5rem; }
 
 /* tickets (customer) */
 .ticket-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+.section-title { font-size: 1.15rem; margin: 1.75rem 0 0.75rem; }
+.refund-actions { justify-content: flex-end; margin-top: 0.75rem; }
 .ticket h3 { margin: 0.6rem 0 0.3rem; }
 .empty { text-align: center; color: var(--muted); padding: 2rem; }
 
@@ -357,7 +366,7 @@ td select { padding: 0.3rem 0.5rem; }
 .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: #fff; }
 .segmented button { font: inherit; border: none; background: none; padding: 0.45rem 0.9rem; cursor: pointer; color: var(--muted); }
 .segmented button.active { background: var(--maroon); color: #fff; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .kpi { display: flex; flex-direction: column; gap: 0.2rem; }
 .kpi small { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.04em; }
 .kpi strong { font-size: 1.9rem; letter-spacing: -0.02em; }
@@ -384,4 +393,7 @@ td select { padding: 0.3rem 0.5rem; }
   .copilot { flex-direction: column; }
   .brand-text small, .user-meta { display: none; }
   .topbar { flex-wrap: wrap; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chat-header { flex-wrap: wrap; gap: 0.6rem; }
+  .composer input { min-width: 0; }
 }

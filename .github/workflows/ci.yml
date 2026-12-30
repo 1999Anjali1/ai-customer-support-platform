@@ -77,6 +77,9 @@ jobs:
           CTOKEN=$(curl -sf -X POST http://localhost:5080/api/auth/login -H 'Content-Type: application/json' \
             -d '{"email":"rahul@demo.qa","password":"Demo@123"}' | jq -r .token)
           echo "--- customer account"; curl -sf -H "Authorization: Bearer $CTOKEN" http://localhost:5080/api/account/me | jq -c '{accountNumber, outstandingQar, plan: .plan.code}'
+          echo "--- refunds"; curl -sf -H "$AUTH" http://localhost:5080/api/refunds | jq length
+          curl -sf -H "Authorization: Bearer $CTOKEN" http://localhost:5080/api/refunds/mine | jq length
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CTOKEN" http://localhost:5080/api/refunds)" = "403"
           echo "--- start chat"; curl -sf -X POST -H "Authorization: Bearer $CTOKEN" -H 'Content-Type: application/json' \
             -d '{"language":"en"}' http://localhost:5080/api/conversations/start | jq -c '{status: .conversation.status, messages: (.messages | length)}'
           echo "--- agent queue"; curl -sf -H "$AUTH" http://localhost:5080/api/agent/queue | jq length

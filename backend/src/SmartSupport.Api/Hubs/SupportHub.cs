@@ -120,6 +120,10 @@ public sealed class SignalRSupportNotifier(IHubContext<SupportHub> hub) : ISuppo
         hub.Clients.Group(SupportHub.ConversationGroup(message.ConversationId))
             .SendAsync("messageAdded", message);
 
+    public Task ActionProposedAsync(PendingActionDto action) =>
+        hub.Clients.Group(SupportHub.ConversationGroup(action.ConversationId))
+            .SendAsync("actionProposed", action);
+
     public Task ConversationUpdatedAsync(Guid conversationId, ConversationStatus status) =>
         hub.Clients.Groups(SupportHub.ConversationGroup(conversationId), SupportHub.AgentsGroup)
             .SendAsync("conversationUpdated", new { conversationId, status });

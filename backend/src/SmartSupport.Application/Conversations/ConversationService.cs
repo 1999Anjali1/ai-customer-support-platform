@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SmartSupport.Application.Abstractions;
 using SmartSupport.Application.Chat;
 using SmartSupport.Application.Dtos;
+using SmartSupport.Domain.Common;
 using SmartSupport.Domain.Entities;
 using SmartSupport.Domain.Enums;
 
@@ -12,7 +13,7 @@ namespace SmartSupport.Application.Conversations;
 /// Use cases for conversations, for both customers and human agents.
 /// Called by the REST controllers and by the SignalR hub.
 /// </summary>
-public sealed class ConversationService(IAppDbContext db, SupportAgent agent, ISupportNotifier notifier)
+public sealed class ConversationService(IAppDbContext db, SupportAgent agent, ISupportNotifier notifier, ReplyTracker replies)
 {
     // ============================================================ customer side
 
@@ -57,6 +58,11 @@ public sealed class ConversationService(IAppDbContext db, SupportAgent agent, IS
         var conversation = await LoadTrackedAsync(conversationId, ct);
         if (conversation.CustomerUserId != customerUserId)
             throw new ForbiddenException("This is not your conversation.");
+
+        // One reply at a time. Held until this method ends, also when the AI fails.
+        using var lease = conversation.Status == ConversationStatus.Bot ? replies.TryStart(conversationId) : null;
+        if (conversation.Status == ConversationStatus.Bot && lease is null)
+            throw new DomainException("I'm still answering your last message. Please wait a moment.");
 
         conversation.Language = LanguageDetector.Detect(text, conversation.Language);
         var message = conversation.AddMessage(MessageSender.Customer, Truncate(text, 2000), customerUserId);
@@ -186,7 +192,8 @@ public sealed class ConversationService(IAppDbContext db, SupportAgent agent, IS
         return new ConversationDetailDto(
             summary,
             isStaff ? summaryText : null,
-            messages.Select(m => m.ToDto(m.SenderUserId is { } id && names.TryGetValue(id, out var n) ? n : null)).ToList());
+            messages.Select(m => m.ToDto(m.SenderUserId is { } id && names.TryGetValue(id, out var n) ? n : null)).ToList(),
+            replies.IsReplying(conversationId));
     }
 
     /// <summary>Used by the SignalR hub to check a user may join a conversation's live updates.</summary>

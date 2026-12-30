@@ -26,6 +26,9 @@ public static class Mapping
 
     public static BillDto ToDto(this Bill b) => new(b.Id, b.Period, b.AmountQar, b.DueDate, b.Status, b.PaidAt);
 
+    public static PendingActionDto ToDto(this PendingAction a) => new(
+        a.Id, a.ConversationId, a.Type, a.Status, a.SummaryEn, a.SummaryAr, a.ExpiresAt);
+
     private static IReadOnlyList<string> Split(string? value) =>
         string.IsNullOrEmpty(value) ? [] : value.Split('|', StringSplitOptions.RemoveEmptyEntries);
 }

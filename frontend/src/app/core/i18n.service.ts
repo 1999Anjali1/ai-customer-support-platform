@@ -9,6 +9,16 @@ const STRINGS = {
     myTickets: 'My tickets',
     agentConsole: 'Agent console',
     tickets: 'Tickets',
+    refunds: 'Refunds',
+    myRefunds: 'My refund requests',
+    confirmTitle: 'Please confirm',
+    confirmHint: 'Nothing changes until you press Confirm.',
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+    refundPendingReview: 'In review',
+    refundApproved: 'Approved',
+    refundRejected: 'Not approved',
+    creditNextBill: 'Credit on your next bill',
     knowledge: 'Knowledge base',
     analytics: 'Analytics',
     logout: 'Sign out',
@@ -18,6 +28,7 @@ const STRINGS = {
     endChat: 'End chat',
     newChat: 'Start new chat',
     aiThinking: 'SmartSupport is thinking…',
+    aiSlow: 'Still working on it. The AI is busy, thank you for waiting…',
     agentWillJoin: 'Waiting for an agent to join…',
     withAgent: 'You are chatting with',
     chatClosed: 'This chat is closed.',
@@ -39,7 +50,7 @@ const STRINGS = {
     online: 'Online · replies instantly',
     howItWorks: 'How this demo works',
     howItWorksText:
-      'The AI calls secure C# tools to read your account, change plans or open tickets – business rules (like “no plan change with an overdue bill”) are enforced in code. Policy answers come from the help centre via hybrid RAG search.'
+      'The AI calls secure C# tools to read your account, prepare plan changes, refunds and tickets – business rules (like “no plan change with an overdue bill”) are enforced in code. Policy answers come from the help centre via hybrid RAG search.'
   },
   ar: {
     appTagline: 'خدمة عملاء ذكية لسحاب تيليكوم',
@@ -47,6 +58,16 @@ const STRINGS = {
     myTickets: 'تذاكري',
     agentConsole: 'لوحة الموظف',
     tickets: 'التذاكر',
+    refunds: 'طلبات الاسترداد',
+    myRefunds: 'طلبات الاسترداد الخاصة بي',
+    confirmTitle: 'يرجى التأكيد',
+    confirmHint: 'لن يتغير أي شيء حتى تضغط على تأكيد.',
+    confirm: 'تأكيد',
+    cancel: 'إلغاء',
+    refundPendingReview: 'قيد المراجعة',
+    refundApproved: 'تمت الموافقة',
+    refundRejected: 'لم تتم الموافقة',
+    creditNextBill: 'رصيد في فاتورتك القادمة',
     knowledge: 'قاعدة المعرفة',
     analytics: 'التحليلات',
     logout: 'تسجيل الخروج',
@@ -56,6 +77,7 @@ const STRINGS = {
     endChat: 'إنهاء المحادثة',
     newChat: 'بدء محادثة جديدة',
     aiThinking: 'المساعد الذكي يفكر…',
+    aiSlow: 'ما زلنا نعمل على طلبك. الخدمة مشغولة، شكراً لانتظارك…',
     agentWillJoin: 'بانتظار انضمام أحد الموظفين…',
     withAgent: 'أنت تتحدث مع',
     chatClosed: 'تم إغلاق هذه المحادثة.',
@@ -77,7 +99,7 @@ const STRINGS = {
     online: 'متصل · يرد فوراً',
     howItWorks: 'كيف يعمل هذا العرض',
     howItWorksText:
-      'يستخدم المساعد الذكي أدوات آمنة لقراءة حسابك وتغيير الباقة وفتح التذاكر، وقواعد العمل (مثل منع تغيير الباقة مع وجود فاتورة متأخرة) مطبّقة في الكود. وتأتي الإجابات عن السياسات من مركز المساعدة عبر البحث الذكي (RAG).'
+      'يستخدم المساعد الذكي أدوات آمنة لقراءة حسابك وتجهيز تغيير الباقة وطلبات الاسترداد والتذاكر، وقواعد العمل (مثل منع تغيير الباقة مع وجود فاتورة متأخرة) مطبّقة في الكود. وتأتي الإجابات عن السياسات من مركز المساعدة عبر البحث الذكي (RAG).'
   }
 } as const;
 
