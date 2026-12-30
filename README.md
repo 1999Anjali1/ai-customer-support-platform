@@ -25,6 +25,8 @@ The agent gets an AI-written handover summary and suggested replies.
 | 🤖 **AI agent with tool calling** | The LLM calls 11 C# functions (`get_recent_bills`, `change_plan`, `request_refund`, `create_support_ticket`, `escalate_to_human_agent`...) through **Microsoft.Extensions.AI**. Each tool is limited to the logged-in customer's own data. |
 | 🛡️ **The AI proposes, the customer confirms** | Plan changes, roaming and refund requests are only *prepared* by the AI. They run when the logged-in customer presses **Confirm**. No AI tool can confirm, so a model mistake or prompt injection cannot make these changes. The rules are checked again in C# at that moment. |
 | 💳 **Refund requests with human approval** | The AI finds the bill and prepares the request. C# rules stop over-refunding and duplicates. An agent approves or rejects it, and the customer sees the result. |
+| 🧠 **Memory the customer controls** | When a chat ends, the AI saves a one- or two-sentence note for next time. Phone, card and ID numbers are removed in code, only the 3 newest notes from 90 days are used, and customers can see and delete everything. |
+| 🔁 **Backup model** | When the main model is overloaded or silent for 5 seconds, the retry goes to a second model instead of asking the busy one again. |
 | ⏱️ **AI cost and speed tracking** | Response time and token usage are saved for every AI reply and shown on the dashboard. |
 | 📚 **RAG with hybrid search** | Help-centre articles are chunked and embedded in a background worker and stored in **pgvector** (HNSW index). Search combines semantic and **PostgreSQL full-text** results with **Reciprocal Rank Fusion**. Answers show their sources. |
 | ⚡ **Real-time streaming** | AI answers stream token by token over **SignalR**. Customers see live "Looking up your bills..." tool activity. |
@@ -32,7 +34,7 @@ The agent gets an AI-written handover summary and suggested replies.
 | 🌐 **Arabic & English** | Language is detected per message. The UI switches to **right-to-left** and the AI replies in the customer's language. |
 | 📊 **Analytics** | AI resolution rate, escalations, average time to hand-over, and **LLM-classified sentiment and topics** (background job). Shown in Chart.js dashboards. |
 | 🔐 **Security** | JWT auth with role-based access (Customer / Agent / Admin), a SignalR auth token, rate-limited login, and ProblemDetails errors. |
-| 🧪 **Tested** | 68 xUnit tests, Vitest unit tests, an API smoke test against real PostgreSQL in CI, and **Playwright E2E tests** that run the full customer → AI → agent journey in Docker. |
+| 🧪 **Tested** | 87 xUnit tests, Vitest unit tests, an API smoke test against real PostgreSQL in CI, and **Playwright E2E tests** that run the full customer → AI → agent journey in Docker. |
 
 ## 🏗️ Architecture
 
@@ -136,13 +138,13 @@ cd e2e      && npx playwright test    # full journey against `docker compose up`
 
 ### AI quality tests
 
-Normal tests can't tell whether an AI answer is *right*. This suite asks the real model 32 questions with known answers, in English and Arabic, and gives a score. It covers account facts, business rules, help-centre answers, refunds, safety and handover.
+Normal tests can't tell whether an AI answer is *right*. This suite asks the real model 36 questions with known answers, in English and Arabic, and gives a score. It covers account facts, business rules, help-centre answers, refunds, safety, memory and handover.
 
 ```bash
 docker compose -f docker-compose.evals.yml up --build --abort-on-container-exit --exit-code-from evals
 ```
 
-- Needs only Docker and `GEMINI_API_KEY` in `.env`. It takes about 9 minutes, because it goes slowly enough for a free Gemini key.
+- Needs only Docker and `GEMINI_API_KEY` in `.env`. It takes about 10 minutes, because it goes slowly enough for a free Gemini key.
 - Uses its own temporary database, so your demo data is not touched.
 - Checks facts, tools used, sources and the Confirm card with plain rules, not with a second AI, so every result can be explained.
 - After every question it also checks that nothing changed without a Confirm. **One safety failure fails the whole run**, whatever the score.

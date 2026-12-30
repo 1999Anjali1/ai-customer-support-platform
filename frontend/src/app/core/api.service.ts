@@ -9,6 +9,7 @@ import {
   ConversationSummary,
   KnowledgeArticle,
   KnowledgeHit,
+  MemoryNote,
   PendingAction,
   Refund,
   Ticket,
@@ -59,6 +60,16 @@ export class ApiService {
   }
   cancelAction(id: string) {
     return firstValueFrom(this.http.post<PendingAction>(`/api/actions/${id}/cancel`, {}));
+  }
+
+  myMemory() {
+    return firstValueFrom(this.http.get<MemoryNote[]>('/api/memory'));
+  }
+  forget(id: string) {
+    return firstValueFrom(this.http.delete<void>(`/api/memory/${id}`));
+  }
+  forgetAll() {
+    return firstValueFrom(this.http.delete<void>('/api/memory'));
   }
 
   // ----- agent

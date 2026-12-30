@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../../core/api.service';
 import { I18nService } from '../../core/i18n.service';
-import { Account, ConversationStatus, Message, PendingAction, TOOL_LABELS } from '../../core/models';
+import { Account, ConversationStatus, MemoryNote, Message, PendingAction, TOOL_LABELS } from '../../core/models';
 import { RealtimeService, hubError } from '../../core/realtime.service';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 
@@ -179,6 +179,27 @@ const SUGGESTIONS = {
           </div>
         }
 
+        <div class="card">
+          <h3>{{ i18n.t('memoryTitle') }}</h3>
+          @if (memory().length) {
+            <p class="small muted">{{ i18n.t('memoryHint') }}</p>
+            <ul class="memory">
+              @for (n of memory(); track n.id) {
+                <li>
+                  <p dir="auto">{{ n.note }}</p>
+                  <div class="row between">
+                    <time class="small muted">{{ n.date | date: 'mediumDate' }}</time>
+                    <button class="btn ghost small" (click)="forget(n.id)">{{ i18n.t('memoryForget') }}</button>
+                  </div>
+                </li>
+              }
+            </ul>
+            <button class="btn small" (click)="forget()">{{ i18n.t('memoryForgetAll') }}</button>
+          } @else {
+            <p class="small muted">{{ i18n.t('memoryEmpty') }}</p>
+          }
+        </div>
+
         <div class="card how-it-works">
           <h4>{{ i18n.t('howItWorks') }}</h4>
           <p class="small muted">{{ i18n.t('howItWorksText') }}</p>
@@ -207,6 +228,7 @@ export class ChatComponent implements OnDestroy {
   /** The change waiting for this customer's Confirm, if any. */
   protected readonly action = signal<PendingAction | null>(null);
   protected readonly deciding = signal(false);
+  protected readonly memory = signal<MemoryNote[]>([]);
   protected readonly error = signal<string | null>(null);
   protected draft = '';
 
@@ -226,6 +248,7 @@ export class ChatComponent implements OnDestroy {
     this.subscribeToRealtime();
     this.start();
     this.loadAccount();
+    this.loadMemory();
 
     effect(onCleanup => {
       this.slow.set(false);
@@ -256,6 +279,7 @@ export class ChatComponent implements OnDestroy {
       const previous = this.conversationId();
       if (previous) await this.realtime.leave(previous).catch(() => undefined);
 
+      if (previous) this.loadMemory(); // the last chat may have left a note
       const detail = await this.api.startConversation(this.i18n.lang());
       this.conversationId.set(detail.conversation.id);
       this.status.set(detail.conversation.status);
@@ -343,6 +367,24 @@ export class ChatComponent implements OnDestroy {
   protected toolLabel(tool: string): string {
     const label = TOOL_LABELS[tool];
     return label ? `${label.icon} ${label[this.i18n.lang()]}` : tool;
+  }
+
+  /** Deletes one note, or all of them when no id is given. */
+  protected async forget(id?: string): Promise<void> {
+    try {
+      await (id ? this.api.forget(id) : this.api.forgetAll());
+      this.memory.update(list => (id ? list.filter(n => n.id !== id) : []));
+    } catch (err) {
+      this.error.set(errorMessage(err));
+    }
+  }
+
+  private async loadMemory(): Promise<void> {
+    try {
+      this.memory.set(await this.api.myMemory());
+    } catch {
+      /* the memory card is optional */
+    }
   }
 
   private async loadAccount(): Promise<void> {

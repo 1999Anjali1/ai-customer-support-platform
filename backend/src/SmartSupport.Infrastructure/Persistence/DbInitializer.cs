@@ -90,18 +90,22 @@ public sealed class DbInitializer(AppDbContext db, IPasswordHasher<User> hasher,
         }
 
         // ---------------------------------------------------------- tickets
-        db.SupportTickets.Add(SupportTicket.Open(rahulAccount.Id, TicketCategory.Network, TicketPriority.High,
+        db.SupportTickets.Add(TwoDaysAgo(SupportTicket.Open(rahulAccount.Id, TicketCategory.Network, TicketPriority.High,
             "Weak 4G signal at home in Al Khor",
             "Customer reports calls dropping and slow data at home (Al Khor, Zone 74). Restart and network mode change did not help.",
-            createdByAi: true));
-        db.SupportTickets.Add(SupportTicket.Open(fatimaAccount.Id, TicketCategory.Billing, TicketPriority.Medium,
+            createdByAi: true)));
+        db.SupportTickets.Add(TwoDaysAgo(SupportTicket.Open(fatimaAccount.Id, TicketCategory.Billing, TicketPriority.Medium,
             "Question about roaming charge on August bill",
-            "Customer was charged QAR 35 for roaming data while in Dubai although she believed roaming was off."));
+            "Customer was charged QAR 35 for roaming data while in Dubai although she believed roaming was off.")));
 
         await db.SaveChangesAsync(ct);
 
         // ---------------------------------------------------------- history for analytics
         SeedHistory([fatima, rahul], agent);
+        SeedMemory(rahul, "Network", "My calls keep dropping at home in Al Khor.",
+            "Reported weak 4G signal at home in Al Khor. Restarting the phone did not help, so a network ticket was opened.");
+        SeedMemory(fatima, "Billing", "لماذا دفعت 35 ريال للتجوال؟",
+            "سألت عن رسوم تجوال بقيمة 35 ريال أثناء وجودها في دبي، وتم فتح تذكرة لفريق الفواتير.");
         await db.SaveChangesAsync(ct);
     }
 
@@ -160,6 +164,34 @@ public sealed class DbInitializer(AppDbContext db, IPasswordHasher<User> hasher,
                 entry.Property(c => c.EscalatedAt).CurrentValue = start.AddMinutes(3);
             entry.Property(c => c.ResolvedAt).CurrentValue = conversation.LastMessageAt.AddMinutes(1);
         }
+    }
+
+    /// <summary>Same day as the chat in the memory note, so the demo story fits together.</summary>
+    private static SupportTicket TwoDaysAgo(SupportTicket ticket)
+    {
+        var date = DateTime.UtcNow.AddDays(-2);
+        ticket.Number = $"TCK-{date:yyMMdd}-{ticket.Number[^4..]}";
+        ticket.CreatedAt = ticket.UpdatedAt = date;
+        return ticket;
+    }
+
+    /// <summary>One finished chat with a memory note, so the memory feature can be tried straight away.</summary>
+    private void SeedMemory(User customer, string topic, string question, string note)
+    {
+        var start = DateTime.UtcNow.AddDays(-2);
+        var conversation = Conversation.Start(customer.Id, customer.PreferredLanguage);
+        conversation.CreatedAt = start;
+        conversation.AddMessage(MessageSender.Customer, question, customer.Id);
+        conversation.AddMessage(MessageSender.Assistant, note, toolsUsed: ["create_support_ticket"]);
+        conversation.Resolve();
+        conversation.Sentiment = Sentiment.Neutral;
+        conversation.Topic = topic;
+        conversation.Remember(note);
+        for (var i = 0; i < conversation.Messages.Count; i++)
+            conversation.Messages[i].CreatedAt = start.AddMinutes(i);
+        conversation.LastMessageAt = start.AddMinutes(1);
+        db.Conversations.Add(conversation);
+        db.Entry(conversation).Property(c => c.ResolvedAt).CurrentValue = start.AddMinutes(2);
     }
 
     // ---------------------------------------------------------- helpers

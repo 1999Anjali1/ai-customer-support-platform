@@ -107,6 +107,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             b.Property(c => c.Language).HasMaxLength(2);
             b.Property(c => c.EscalationReason).HasMaxLength(500);
             b.Property(c => c.Topic).HasMaxLength(40);
+            b.Property(c => c.MemoryNote).HasMaxLength(400);
             b.HasOne(c => c.Customer).WithMany().HasForeignKey(c => c.CustomerUserId).OnDelete(DeleteBehavior.Cascade);
             b.HasOne(c => c.AssignedAgent).WithMany().HasForeignKey(c => c.AssignedAgentId).OnDelete(DeleteBehavior.SetNull);
             b.HasMany(c => c.Messages).WithOne().HasForeignKey(m => m.ConversationId).OnDelete(DeleteBehavior.Cascade);

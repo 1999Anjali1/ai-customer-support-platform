@@ -123,6 +123,13 @@ export interface Refund {
   reviewedAt: string | null;
 }
 
+/** Something the AI remembers from an earlier chat. The customer can delete it. */
+export interface MemoryNote {
+  id: string;
+  note: string;
+  date: string;
+}
+
 /** A change the AI prepared. Nothing happens until the customer presses Confirm. */
 export interface PendingAction {
   id: string;
