@@ -1,0 +1,58 @@
+# AI quality tests: asks the real AI a fixed set of questions and scores the answers.
+#
+#   docker compose -f docker-compose.evals.yml up --build --abort-on-container-exit --exit-code-from evals
+#
+# Uses its own empty database, so your normal demo data is never touched. No ports are opened.
+# Needs GEMINI_API_KEY in .env. The report is written to evals/results/.
+name: smartsupport-evals
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    attach: false
+    environment:
+      POSTGRES_USER: smartsupport
+      POSTGRES_PASSWORD: smartsupport
+      POSTGRES_DB: smartsupport
+    volumes:
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    tmpfs:
+      - /var/lib/postgresql/data   # in memory: every run starts with fresh demo data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartsupport"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./backend
+    attach: false
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=db;Port=5432;Database=smartsupport;Username=smartsupport;Password=smartsupport
+      Jwt__Key: evals-only-key-0123456789-abcdefghijklmnopqrstuvwxyz
+      AI__Chat__Endpoint: ${AI_CHAT_ENDPOINT:-https://generativelanguage.googleapis.com/v1beta/openai/}
+      AI__Chat__ApiKey: ${GEMINI_API_KEY:?Put your GEMINI_API_KEY in the .env file first}
+      AI__Chat__Model: ${AI_CHAT_MODEL:-gemini-3.1-flash-lite}
+      AI__Embeddings__Enabled: ${EMBEDDINGS_ENABLED:-true}
+      AI__Embeddings__Endpoint: ${EMBEDDINGS_ENDPOINT:-https://generativelanguage.googleapis.com/v1beta/openai/}
+      AI__Embeddings__ApiKey: ${EMBEDDINGS_API_KEY:-}
+      AI__Embeddings__Model: ${EMBEDDINGS_MODEL:-gemini-embedding-001}
+      AI__Embeddings__Dimensions: ${EMBEDDINGS_DIMENSIONS:-768}
+      AI__ClassifyConversations: "false"   # saves AI quota
+
+  evals:
+    build: ./evals
+    depends_on:
+      - api
+    environment:
+      API_URL: http://api:8080
+      MODEL: ${AI_CHAT_MODEL:-gemini-3.1-flash-lite}
+      EVAL_PAUSE_SECONDS: ${EVAL_PAUSE_SECONDS:-12}   # keeps a free Gemini key under its per-minute limit
+      EVAL_MIN_SCORE: ${EVAL_MIN_SCORE:-85}
+      EVAL_ONLY: ${EVAL_ONLY:-}                       # e.g. "refund" runs only matching tests
+    volumes:
+      - ./evals/results:/app/results

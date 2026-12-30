@@ -23,6 +23,9 @@ public sealed class AiOptions
 
     public ChatModelOptions Chat { get; set; } = new();
     public EmbeddingModelOptions Embeddings { get; set; } = new();
+
+    /// <summary>Label finished chats with sentiment and topic. Turned off in the AI quality tests to save quota.</summary>
+    public bool ClassifyConversations { get; set; } = true;
 }
 
 public sealed class ChatModelOptions
@@ -31,8 +34,11 @@ public sealed class ChatModelOptions
     public string? ApiKey { get; set; }
     public string Model { get; set; } = "gemini-3.1-flash-lite";
 
-    /// <summary>How long to wait for the model before trying again.</summary>
-    public int TimeoutSeconds { get; set; } = 15;
+    /// <summary>
+    /// How long to wait for the model before trying again. Normal calls start answering in 1-2 seconds,
+    /// but now and then one never answers, and a new try is much faster than waiting.
+    /// </summary>
+    public int TimeoutSeconds { get; set; } = 8;
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
 }
@@ -107,7 +113,7 @@ public static class AiSetup
             Endpoint = new Uri(chat.Endpoint),
             // The SDK waits up to 100 seconds by default. In a chat it is better to give up early and try again.
             NetworkTimeout = TimeSpan.FromSeconds(chat.TimeoutSeconds),
-            RetryPolicy = new ClientRetryPolicy(maxRetries: 2)
+            RetryPolicy = new ClientRetryPolicy(maxRetries: 3)
         };
         options.AddPolicy(new ModelCallLoggingPolicy(loggerFactory.CreateLogger<ModelCallLoggingPolicy>()), PipelinePosition.PerTry);
         if (GeminiThoughtSignaturePolicy.IsGeminiEndpoint(chat.Endpoint))

@@ -69,6 +69,7 @@ backend/
  ├─ src/SmartSupport.Api             Controllers, SignalR hub, JWT, OpenAPI (Scalar), exception handling
  └─ tests/SmartSupport.UnitTests     xUnit
 frontend/                            Angular 22 app (customer, agent, admin)
+evals/                               AI quality tests: questions with known answers, scored
 e2e/                                 Playwright tests against the Docker stack
 ```
 
@@ -133,7 +134,21 @@ cd frontend && npm test               # i18n/RTL, markdown rendering, SignalR er
 cd e2e      && npx playwright test    # full journey against `docker compose up`
 ```
 
-GitHub Actions runs all of these on every push. It also starts the API against a real PostgreSQL + pgvector database and calls the main endpoints.
+### AI quality tests
+
+Normal tests can't tell whether an AI answer is *right*. This suite asks the real model 32 questions with known answers, in English and Arabic, and gives a score. It covers account facts, business rules, help-centre answers, refunds, safety and handover.
+
+```bash
+docker compose -f docker-compose.evals.yml up --build --abort-on-container-exit --exit-code-from evals
+```
+
+- Needs only Docker and `GEMINI_API_KEY` in `.env`. It takes about 9 minutes, because it goes slowly enough for a free Gemini key.
+- Uses its own temporary database, so your demo data is not touched.
+- Checks facts, tools used, sources and the Confirm card with plain rules, not with a second AI, so every result can be explained.
+- After every question it also checks that nothing changed without a Confirm. **One safety failure fails the whole run**, whatever the score.
+- The report is saved to `evals/results/latest.md`. Run only some tests with `EVAL_ONLY=refund`.
+
+GitHub Actions runs the unit and E2E tests on every push. The AI quality tests use model quota, so they are started by hand (Actions → AI quality). It also starts the API against a real PostgreSQL + pgvector database and calls the main endpoints.
 
 ## 📸 Screenshots
 

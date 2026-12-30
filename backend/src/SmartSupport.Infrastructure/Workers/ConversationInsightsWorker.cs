@@ -32,7 +32,7 @@ public sealed class ConversationInsightsWorker(
             try
             {
                 await CloseIdleConversationsAsync(stoppingToken);
-                if (aiOptions.Value.Chat.IsConfigured)
+                if (aiOptions.Value.Chat.IsConfigured && aiOptions.Value.ClassifyConversations)
                     await ClassifyFinishedConversationsAsync(stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
