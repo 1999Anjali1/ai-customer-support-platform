@@ -1,0 +1,13 @@
+{
+  "name": "smartsupport-evals",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/run.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@microsoft/signalr": "^11.0.0"
+  }
+}

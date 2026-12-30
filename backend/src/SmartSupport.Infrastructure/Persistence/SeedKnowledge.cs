@@ -68,7 +68,7 @@ internal static class SeedKnowledge
             """),
 
         ("Refunds, disputes and billing errors", "Billing", "en", """
-            If a customer believes a charge is wrong, a Billing ticket must be raised with the bill month and the disputed item. The billing team reviews disputes within 3 working days.
+            If a customer believes a charge is wrong, SmartSupport can prepare a refund request with the bill month, the amount and the reason. The customer must confirm it in the chat. The billing team then reviews it within 3 working days.
 
             While a dispute is open, the disputed amount does not count towards an overdue balance. Approved corrections are applied as a credit on the next bill; cash refunds are only given when an account is closed.
 

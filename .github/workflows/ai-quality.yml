@@ -1,0 +1,32 @@
+name: AI quality
+
+# Started by hand, because every run uses AI quota. Needs the GEMINI_API_KEY repository secret.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    name: Ask the AI and score the answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the AI quality tests
+        run: docker compose -f docker-compose.evals.yml up --build --abort-on-container-exit --exit-code-from evals
+
+      - name: Show the report
+        if: always()
+        run: cat evals/results/latest.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Save the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-quality-report
+          path: evals/results
