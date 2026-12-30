@@ -22,15 +22,17 @@ The agent gets an AI-written handover summary and suggested replies.
 
 | | |
 |---|---|
-| 🤖 **AI agent with tool calling** | The LLM calls 9 C# functions (`get_recent_bills`, `change_plan`, `create_support_ticket`, `escalate_to_human_agent`...) through **Microsoft.Extensions.AI**. Each tool is limited to the logged-in customer's own data. |
-| 🛡️ **Business rules in code, not in the prompt** | "No plan change while a bill is overdue" and "ask the customer to confirm before changing anything" are enforced in domain methods and tool logic. The model cannot get around them. |
+| 🤖 **AI agent with tool calling** | The LLM calls 11 C# functions (`get_recent_bills`, `change_plan`, `request_refund`, `create_support_ticket`, `escalate_to_human_agent`...) through **Microsoft.Extensions.AI**. Each tool is limited to the logged-in customer's own data. |
+| 🛡️ **The AI proposes, the customer confirms** | Plan changes, roaming and refund requests are only *prepared* by the AI. They run when the logged-in customer presses **Confirm**. No AI tool can confirm, so a model mistake or prompt injection cannot make these changes. The rules are checked again in C# at that moment. |
+| 💳 **Refund requests with human approval** | The AI finds the bill and prepares the request. C# rules stop over-refunding and duplicates. An agent approves or rejects it, and the customer sees the result. |
+| ⏱️ **AI cost and speed tracking** | Response time and token usage are saved for every AI reply and shown on the dashboard. |
 | 📚 **RAG with hybrid search** | Help-centre articles are chunked and embedded in a background worker and stored in **pgvector** (HNSW index). Search combines semantic and **PostgreSQL full-text** results with **Reciprocal Rank Fusion**. Answers show their sources. |
 | ⚡ **Real-time streaming** | AI answers stream token by token over **SignalR**. Customers see live "Looking up your bills..." tool activity. |
 | 🙋 **Human-in-the-loop** | Escalated chats appear instantly in the agent queue. Agents accept a chat, reply live, and use an **AI handover summary** and **suggested replies** grounded in the knowledge base. |
 | 🌐 **Arabic & English** | Language is detected per message. The UI switches to **right-to-left** and the AI replies in the customer's language. |
 | 📊 **Analytics** | AI resolution rate, escalations, average time to hand-over, and **LLM-classified sentiment and topics** (background job). Shown in Chart.js dashboards. |
 | 🔐 **Security** | JWT auth with role-based access (Customer / Agent / Admin), a SignalR auth token, rate-limited login, and ProblemDetails errors. |
-| 🧪 **Tested** | 47 xUnit tests, Vitest unit tests, an API smoke test against real PostgreSQL in CI, and **Playwright E2E tests** that run the full customer → AI → agent journey in Docker. |
+| 🧪 **Tested** | 68 xUnit tests, Vitest unit tests, an API smoke test against real PostgreSQL in CI, and **Playwright E2E tests** that run the full customer → AI → agent journey in Docker. |
 
 ## 🏗️ Architecture
 

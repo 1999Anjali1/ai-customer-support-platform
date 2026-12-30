@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../../core/api.service';
 import { I18nService } from '../../core/i18n.service';
-import { Account, ConversationStatus, Message, TOOL_LABELS } from '../../core/models';
+import { Account, ConversationStatus, Message, PendingAction, TOOL_LABELS } from '../../core/models';
 import { RealtimeService, hubError } from '../../core/realtime.service';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 
@@ -13,10 +13,11 @@ const SUGGESTIONS = {
     'What is my bill this month?',
     'I am travelling to Saudi Arabia next week – what roaming pack do you recommend?',
     'Can I upgrade to a plan with more data?',
+    'I was charged wrongly last month and want a refund',
     'My mobile data is very slow at home',
     'How do I activate eSIM?'
   ],
-  ar: ['كم فاتورتي هذا الشهر؟', 'مسافر إلى السعودية الأسبوع القادم، ما هي باقة التجوال المناسبة؟', 'أريد باقة فيها بيانات أكثر', 'الإنترنت بطيء جداً في البيت']
+  ar: ['كم فاتورتي هذا الشهر؟', 'مسافر إلى السعودية الأسبوع القادم، ما هي باقة التجوال المناسبة؟', 'أريد باقة فيها بيانات أكثر', 'هناك مبلغ خاطئ في فاتورة الشهر الماضي وأريد استرداده', 'الإنترنت بطيء جداً في البيت']
 };
 
 @Component({
@@ -88,11 +89,27 @@ const SUGGESTIONS = {
             <div class="msg">
               <div class="bubble thinking">
                 <span class="typing"><i></i><i></i><i></i></span>
-                {{ activeTool() ? toolLabel(activeTool()!) + '…' : i18n.t('aiThinking') }}
+                {{ slow() ? i18n.t('aiSlow') : activeTool() ? toolLabel(activeTool()!) + '…' : i18n.t('aiThinking') }}
               </div>
             </div>
           }
         </div>
+
+        @if (action(); as a) {
+          @if (!thinking()) {
+            <div class="confirm-card" role="group" aria-labelledby="confirm-title">
+              <div class="grow">
+                <strong id="confirm-title">{{ i18n.t('confirmTitle') }}</strong>
+                <p>{{ i18n.lang() === 'ar' ? a.summaryAr : a.summaryEn }}</p>
+                <small class="muted">{{ i18n.t('confirmHint') }}</small>
+              </div>
+              <div class="row gap">
+                <button class="btn small" (click)="decide(false)" [disabled]="deciding()">{{ i18n.t('cancel') }}</button>
+                <button class="btn primary small" (click)="decide(true)" [disabled]="deciding()">{{ i18n.t('confirm') }}</button>
+              </div>
+            </div>
+          }
+        }
 
         @if (showSuggestions()) {
           <div class="suggestions">
@@ -184,7 +201,12 @@ export class ChatComponent implements OnDestroy {
   protected readonly messages = signal<Message[]>([]);
   protected readonly account = signal<Account | null>(null);
   protected readonly thinking = signal(false);
+  /** The reply is taking longer than usual, so tell the customer instead of leaving them guessing. */
+  protected readonly slow = signal(false);
   protected readonly activeTool = signal<string | null>(null);
+  /** The change waiting for this customer's Confirm, if any. */
+  protected readonly action = signal<PendingAction | null>(null);
+  protected readonly deciding = signal(false);
   protected readonly error = signal<string | null>(null);
   protected draft = '';
 
@@ -204,6 +226,13 @@ export class ChatComponent implements OnDestroy {
     this.subscribeToRealtime();
     this.start();
     this.loadAccount();
+
+    effect(onCleanup => {
+      this.slow.set(false);
+      if (!this.thinking()) return;
+      const timer = setTimeout(() => this.slow.set(true), 10_000);
+      onCleanup(() => clearTimeout(timer));
+    });
 
     // keep the newest message in view
     effect(() => {
@@ -232,12 +261,18 @@ export class ChatComponent implements OnDestroy {
       this.status.set(detail.conversation.status);
       this.agentName.set(detail.conversation.assignedAgentName);
       this.messages.set(detail.messages);
+      this.action.set(await this.api.openAction(detail.conversation.id));
     } catch (err) {
       this.error.set(errorMessage(err, 'Could not start the chat.'));
       return;
     }
     try {
-      await this.realtime.join(this.conversationId()!);
+      const id = this.conversationId()!;
+      await this.realtime.join(id);
+      // Ask again after joining, so a reply that finished in between is not missed.
+      const latest = await this.api.getConversation(id);
+      this.messages.set(latest.messages);
+      this.thinking.set(latest.aiReplying);
     } catch {
       this.error.set('Live connection unavailable – please refresh the page.');
     }
@@ -250,6 +285,7 @@ export class ChatComponent implements OnDestroy {
 
     this.draft = '';
     this.error.set(null);
+    this.activeTool.set(null);
     if (this.status() === 'Bot') this.thinking.set(true);
 
     try {
@@ -280,8 +316,27 @@ export class ChatComponent implements OnDestroy {
     try {
       await this.api.closeConversation(id);
       this.status.set('Resolved');
+      this.action.set(null);
     } catch (err) {
       this.error.set(errorMessage(err));
+    }
+  }
+
+  protected async decide(confirmed: boolean): Promise<void> {
+    const action = this.action();
+    if (!action || this.deciding()) return;
+
+    this.deciding.set(true);
+    this.error.set(null);
+    try {
+      // Only the id is sent. The server already has the exact change saved.
+      await (confirmed ? this.api.confirmAction(action.id) : this.api.cancelAction(action.id));
+    } catch (err) {
+      this.error.set(errorMessage(err));
+    } finally {
+      this.action.set(null);
+      this.deciding.set(false);
+      this.loadAccount();
     }
   }
 
@@ -329,11 +384,16 @@ export class ChatComponent implements OnDestroy {
       if (mine(e.conversationId)) this.activeTool.set(e.tool);
     });
 
+    this.realtime.actionProposed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(a => {
+      if (mine(a.conversationId)) this.action.set(a);
+    });
+
     this.realtime.messageAdded$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(message => {
       if (!mine(message.conversationId)) return;
       this.messages.update(list =>
         list.some(m => m.id === message.id) ? list.map(m => (m.id === message.id ? message : m)) : [...list, message]
       );
+      if (message.sender === 'Assistant') this.thinking.set(false);
       if (message.sender === 'Agent') this.agentName.set(message.senderName);
     });
 

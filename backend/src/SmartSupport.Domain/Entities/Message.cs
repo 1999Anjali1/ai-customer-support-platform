@@ -19,5 +19,10 @@ public class Message
     /// <summary>Knowledge base article titles the AI used, separated by '|'.</summary>
     public string? Sources { get; set; }
 
+    // AI replies only: what the reply cost and how long it took (null for people and system notes).
+    public int? InputTokens { get; set; }
+    public int? OutputTokens { get; set; }
+    public int? DurationMs { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

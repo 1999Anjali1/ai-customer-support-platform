@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenAI;
 using SmartSupport.Application.Abstractions;
@@ -29,6 +30,9 @@ public sealed class ChatModelOptions
     public string Endpoint { get; set; } = "https://generativelanguage.googleapis.com/v1beta/openai/";
     public string? ApiKey { get; set; }
     public string Model { get; set; } = "gemini-3.1-flash-lite";
+
+    /// <summary>How long to wait for the model before trying again.</summary>
+    public int TimeoutSeconds { get; set; } = 15;
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
 }
@@ -71,19 +75,7 @@ public static class AiSetup
             });
         }
 
-        IChatClient innerClient = new NotConfiguredChatClient();
-        if (ai.Chat.IsConfigured)
-        {
-            var chatOptions = new OpenAIClientOptions { Endpoint = new Uri(ai.Chat.Endpoint) };
-            if (GeminiThoughtSignaturePolicy.IsGeminiEndpoint(ai.Chat.Endpoint))
-                chatOptions.AddPolicy(new GeminiThoughtSignaturePolicy(), PipelinePosition.PerCall);
-
-            innerClient = new OpenAIClient(new ApiKeyCredential(ai.Chat.ApiKey!), chatOptions)
-                .GetChatClient(ai.Chat.Model)
-                .AsIChatClient();
-        }
-
-        services.AddChatClient(innerClient)
+        services.AddChatClient(sp => CreateChatClient(ai.Chat, sp.GetRequiredService<ILoggerFactory>()))
             .UseFunctionInvocation();
 
         // Embeddings need a key (any value works for local Ollama). Without one, search falls back to keywords only.
@@ -104,6 +96,26 @@ public static class AiSetup
         }
 
         return services;
+    }
+
+    private static IChatClient CreateChatClient(ChatModelOptions chat, ILoggerFactory loggerFactory)
+    {
+        if (!chat.IsConfigured) return new NotConfiguredChatClient();
+
+        var options = new OpenAIClientOptions
+        {
+            Endpoint = new Uri(chat.Endpoint),
+            // The SDK waits up to 100 seconds by default. In a chat it is better to give up early and try again.
+            NetworkTimeout = TimeSpan.FromSeconds(chat.TimeoutSeconds),
+            RetryPolicy = new ClientRetryPolicy(maxRetries: 2)
+        };
+        options.AddPolicy(new ModelCallLoggingPolicy(loggerFactory.CreateLogger<ModelCallLoggingPolicy>()), PipelinePosition.PerTry);
+        if (GeminiThoughtSignaturePolicy.IsGeminiEndpoint(chat.Endpoint))
+            options.AddPolicy(new GeminiThoughtSignaturePolicy(), PipelinePosition.PerCall);
+
+        return new OpenAIClient(new ApiKeyCredential(chat.ApiKey!), options)
+            .GetChatClient(chat.Model)
+            .AsIChatClient();
     }
 }
 

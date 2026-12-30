@@ -34,6 +34,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/agent/tickets.component').then(m => m.TicketsComponent)
       },
       {
+        path: 'refunds',
+        canActivate: [roleGuard('Agent', 'Admin')],
+        loadComponent: () => import('./pages/agent/refunds.component').then(m => m.RefundsComponent)
+      },
+      {
         path: 'knowledge',
         canActivate: [roleGuard('Agent', 'Admin')],
         loadComponent: () => import('./pages/admin/knowledge.component').then(m => m.KnowledgeComponent)

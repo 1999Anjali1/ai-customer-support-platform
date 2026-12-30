@@ -16,6 +16,8 @@ public interface IAppDbContext
     DbSet<CustomerAccount> CustomerAccounts { get; }
     DbSet<Bill> Bills { get; }
     DbSet<SupportTicket> SupportTickets { get; }
+    DbSet<RefundRequest> RefundRequests { get; }
+    DbSet<PendingAction> PendingActions { get; }
     DbSet<Conversation> Conversations { get; }
     DbSet<Message> Messages { get; }
     DbSet<KnowledgeArticle> KnowledgeArticles { get; }
@@ -36,6 +38,9 @@ public interface ISupportNotifier
     Task ToolActivityAsync(Guid conversationId, string toolName);
 
     Task MessageAddedAsync(MessageDto message);
+
+    /// <summary>The AI prepared a change: show the customer a Confirm / Cancel card.</summary>
+    Task ActionProposedAsync(PendingActionDto action);
 
     /// <summary>Status changed (escalated, claimed, resolved) or new activity for the agent queue.</summary>
     Task ConversationUpdatedAsync(Guid conversationId, ConversationStatus status);

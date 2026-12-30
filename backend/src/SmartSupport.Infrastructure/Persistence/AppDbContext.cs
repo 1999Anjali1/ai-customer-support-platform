@@ -14,6 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CustomerAccount> CustomerAccounts => Set<CustomerAccount>();
     public DbSet<Bill> Bills => Set<Bill>();
     public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
+    public DbSet<RefundRequest> RefundRequests => Set<RefundRequest>();
+    public DbSet<PendingAction> PendingActions => Set<PendingAction>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<KnowledgeArticle> KnowledgeArticles => Set<KnowledgeArticle>();
@@ -60,7 +62,34 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<Bill>(b =>
         {
             b.Property(x => x.AmountQar).HasPrecision(10, 2);
+            b.Property(x => x.DisputedAmountQar).HasPrecision(10, 2).IsConcurrencyToken(); // only one open refund per bill
+            b.Property(x => x.CreditedAmountQar).HasPrecision(10, 2);
+            b.Ignore(x => x.RefundableAmountQar);
+            b.Ignore(x => x.CountsAsOverdue);
             b.HasIndex(x => new { x.CustomerAccountId, x.Period }).IsUnique();
+        });
+
+        modelBuilder.Entity<RefundRequest>(b =>
+        {
+            b.Property(r => r.Number).HasMaxLength(20);
+            b.HasIndex(r => r.Number).IsUnique();
+            b.Property(r => r.AmountQar).HasPrecision(10, 2);
+            b.Property(r => r.Reason).HasMaxLength(1000);
+            b.Property(r => r.ReviewNote).HasMaxLength(1000);
+            b.Property(r => r.Status).IsConcurrencyToken(); // two reviewers can't both decide
+            b.HasOne(r => r.CustomerAccount).WithMany().HasForeignKey(r => r.CustomerAccountId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(r => r.Bill).WithMany().HasForeignKey(r => r.BillId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(r => r.ReviewedBy).WithMany().HasForeignKey(r => r.ReviewedByUserId).OnDelete(DeleteBehavior.SetNull);
+            b.HasIndex(r => r.Status);
+        });
+
+        modelBuilder.Entity<PendingAction>(b =>
+        {
+            b.Property(a => a.SummaryEn).HasMaxLength(500);
+            b.Property(a => a.SummaryAr).HasMaxLength(500);
+            b.Property(a => a.Status).IsConcurrencyToken(); // a double click runs the change only once
+            b.HasOne<Conversation>().WithMany().HasForeignKey(a => a.ConversationId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(a => new { a.ConversationId, a.CreatedAt });
         });
 
         modelBuilder.Entity<SupportTicket>(b =>

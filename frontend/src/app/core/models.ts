@@ -54,6 +54,8 @@ export interface ConversationDetail {
   conversation: ConversationSummary;
   summary: string | null;
   messages: Message[];
+  /** True while the AI is still writing a reply (also after a page refresh). */
+  aiReplying: boolean;
 }
 
 export interface Plan {
@@ -103,6 +105,35 @@ export interface Ticket {
   updatedAt: string;
 }
 
+export type RefundStatus = 'PendingReview' | 'Approved' | 'Rejected';
+
+export interface Refund {
+  id: string;
+  number: string;
+  customerName: string;
+  billPeriod: string;
+  billAmountQar: number;
+  amountQar: number;
+  reason: string;
+  status: RefundStatus;
+  reviewedByName: string | null;
+  reviewNote: string | null;
+  conversationId: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+/** A change the AI prepared. Nothing happens until the customer presses Confirm. */
+export interface PendingAction {
+  id: string;
+  conversationId: string;
+  type: 'ChangePlan' | 'SetRoaming' | 'RequestRefund';
+  status: 'Pending' | 'Confirmed' | 'Cancelled' | 'Failed' | 'Superseded';
+  summaryEn: string;
+  summaryAr: string;
+  expiresAt: string;
+}
+
 export interface KnowledgeArticle {
   id: string;
   title: string;
@@ -138,6 +169,10 @@ export interface AnalyticsOverview {
   openTickets: number;
   ticketsCreatedByAi: number;
   averageMinutesToEscalation: number | null;
+  pendingRefunds: number;
+  measuredAiReplies: number;
+  averageReplySeconds: number | null;
+  averageTokensPerReply: number | null;
   sentiments: CountItem[];
   topics: CountItem[];
   toolUsage: CountItem[];
@@ -149,8 +184,10 @@ export const TOOL_LABELS: Record<string, { en: string; ar: string; icon: string 
   get_account_summary: { en: 'Checked your account', ar: 'تم فحص حسابك', icon: '👤' },
   get_recent_bills: { en: 'Looked up your bills', ar: 'تم الاطلاع على فواتيرك', icon: '🧾' },
   list_available_plans: { en: 'Compared plans', ar: 'تمت مقارنة الباقات', icon: '📶' },
-  change_plan: { en: 'Plan change', ar: 'تغيير الباقة', icon: '🔄' },
-  set_roaming: { en: 'Roaming settings', ar: 'إعدادات التجوال', icon: '✈️' },
+  change_plan: { en: 'Checked a plan change', ar: 'تم فحص تغيير الباقة', icon: '🔄' },
+  set_roaming: { en: 'Checked a roaming change', ar: 'تم فحص تغيير التجوال', icon: '✈️' },
+  request_refund: { en: 'Checked a refund request', ar: 'تم فحص طلب استرداد', icon: '💳' },
+  get_my_refunds: { en: 'Checked your refunds', ar: 'تم فحص طلبات الاسترداد', icon: '💳' },
   create_support_ticket: { en: 'Opened a ticket', ar: 'تم فتح تذكرة', icon: '🎫' },
   get_my_tickets: { en: 'Checked your tickets', ar: 'تم فحص التذاكر', icon: '📋' },
   search_knowledge_base: { en: 'Searched help centre', ar: 'تم البحث في مركز المساعدة', icon: '📚' },

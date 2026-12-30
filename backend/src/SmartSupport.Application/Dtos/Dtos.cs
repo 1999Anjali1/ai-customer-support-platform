@@ -32,7 +32,8 @@ public record ConversationSummaryDto(
 public record ConversationDetailDto(
     ConversationSummaryDto Conversation,
     string? Summary,
-    IReadOnlyList<MessageDto> Messages);
+    IReadOnlyList<MessageDto> Messages,
+    bool AiReplying);
 
 // ---------- Customer account ----------
 
@@ -75,6 +76,32 @@ public record TicketDto(
     DateTime CreatedAt,
     DateTime UpdatedAt);
 
+// ---------- Refunds and confirmations ----------
+
+public record RefundDto(
+    Guid Id,
+    string Number,
+    string CustomerName,
+    DateOnly BillPeriod,
+    decimal BillAmountQar,
+    decimal AmountQar,
+    string Reason,
+    RefundStatus Status,
+    string? ReviewedByName,
+    string? ReviewNote,
+    Guid? ConversationId,
+    DateTime CreatedAt,
+    DateTime? ReviewedAt);
+
+public record PendingActionDto(
+    Guid Id,
+    Guid ConversationId,
+    PendingActionType Type,
+    PendingActionStatus Status,
+    string SummaryEn,
+    string SummaryAr,
+    DateTime ExpiresAt);
+
 // ---------- Knowledge base ----------
 
 public record KnowledgeArticleDto(
@@ -108,6 +135,10 @@ public record AnalyticsOverviewDto(
     int OpenTickets,
     int TicketsCreatedByAi,
     double? AverageMinutesToEscalation,
+    int PendingRefunds,
+    int MeasuredAiReplies,
+    double? AverageReplySeconds,
+    double? AverageTokensPerReply,
     IReadOnlyList<CountItem> Sentiments,
     IReadOnlyList<CountItem> Topics,
     IReadOnlyList<CountItem> ToolUsage,

@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { Subject } from 'rxjs';
 import { AuthService } from './auth.service';
-import { ConversationStatus, Message } from './models';
+import { ConversationStatus, Message, PendingAction } from './models';
 
 export interface AssistantDelta {
   conversationId: string;
@@ -35,6 +35,7 @@ export class RealtimeService {
 
   readonly assistantDelta$ = new Subject<AssistantDelta>();
   readonly toolActivity$ = new Subject<ToolActivity>();
+  readonly actionProposed$ = new Subject<PendingAction>();
   readonly messageAdded$ = new Subject<Message>();
   readonly conversationUpdated$ = new Subject<ConversationUpdate>();
 
@@ -50,6 +51,7 @@ export class RealtimeService {
 
     this.connection.on('assistantDelta', (e: AssistantDelta) => this.assistantDelta$.next(e));
     this.connection.on('toolActivity', (e: ToolActivity) => this.toolActivity$.next(e));
+    this.connection.on('actionProposed', (a: PendingAction) => this.actionProposed$.next(a));
     this.connection.on('messageAdded', (m: Message) => this.messageAdded$.next(m));
     this.connection.on('conversationUpdated', (e: ConversationUpdate) => this.conversationUpdated$.next(e));
 

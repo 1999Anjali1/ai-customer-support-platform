@@ -1,8 +1,10 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using SmartSupport.Application.Abstractions;
+using SmartSupport.Application.Actions;
 using SmartSupport.Domain.Common;
 using SmartSupport.Domain.Entities;
 using SmartSupport.Domain.Enums;
@@ -14,8 +16,8 @@ namespace SmartSupport.Application.Chat;
 ///
 /// One instance is created per AI reply, bound to the current conversation and the
 /// customer's account. This is the security boundary: the model can only ever read or
-/// change data of the customer it is talking to, and every business rule is checked in
-/// C# (domain methods), not by the model.
+/// prepare changes for the customer it is talking to, and every business rule is checked in
+/// C# (domain methods), not by the model. No tool can confirm a change: only the customer can.
 /// </summary>
 public sealed class SupportTools(
     IAppDbContext db,
@@ -45,9 +47,13 @@ public sealed class SupportTools(
         AIFunctionFactory.Create(ListAvailablePlansAsync, name: "list_available_plans",
             description: "List all mobile plans the customer can switch to, with prices and allowances."),
         AIFunctionFactory.Create(ChangePlanAsync, name: "change_plan",
-            description: "Switch the customer to another plan. Only call with customerConfirmed=true after the customer explicitly agreed."),
+            description: "Prepare a switch to another plan. The customer gets a Confirm button; nothing changes until they press it."),
         AIFunctionFactory.Create(SetRoamingAsync, name: "set_roaming",
-            description: "Turn international roaming on or off. Only call with customerConfirmed=true after the customer explicitly agreed."),
+            description: "Prepare turning international roaming on or off. The customer gets a Confirm button; nothing changes until they press it."),
+        AIFunctionFactory.Create(RequestRefundAsync, name: "request_refund",
+            description: "Prepare a refund request for a wrong charge on a bill. The customer gets a Confirm button; then the billing team decides."),
+        AIFunctionFactory.Create(GetMyRefundsAsync, name: "get_my_refunds",
+            description: "List the customer's refund requests and their status."),
         AIFunctionFactory.Create(CreateSupportTicketAsync, name: "create_support_ticket",
             description: "Open a support ticket for an issue that needs investigation by the technical or billing team."),
         AIFunctionFactory.Create(GetMyTicketsAsync, name: "get_my_tickets",
@@ -105,8 +111,13 @@ public sealed class SupportTools(
             {
                 month = b.Period.ToString("MMMM yyyy"),
                 b.AmountQar,
+                billMonth = b.Period.ToString("yyyy-MM"),
+                b.RefundableAmountQar,
+                refundRequestOpen = b.DisputedAmountQar > 0,
                 dueDate = b.DueDate.ToString("yyyy-MM-dd"),
                 status = b.Status.ToString(),
+                // Says it outright: a bill can be past its due date but still inside the 15-day grace period.
+                isOverdue = b.CountsAsOverdue,
                 paidOn = b.PaidAt?.ToString("yyyy-MM-dd")
             });
 
@@ -136,9 +147,10 @@ public sealed class SupportTools(
         }));
     }
 
+    // The three tools below only PREPARE a change. The customer has to press Confirm (see PendingActionService).
+
     private async Task<string> ChangePlanAsync(
         [Description("Code of the new plan, e.g. SMART-150.")] string planCode,
-        [Description("True only if the customer explicitly confirmed this change in the chat.")] bool customerConfirmed,
         CancellationToken cancellationToken = default)
     {
         await TrackAsync("change_plan");
@@ -148,46 +160,80 @@ public sealed class SupportTools(
         var plan = await db.Plans.FirstOrDefaultAsync(p => p.Code == planCode.Trim().ToUpper(), cancellationToken);
         if (plan is null) return $"NOT ALLOWED: there is no plan with code '{planCode}'. Use list_available_plans.";
 
-        if (!customerConfirmed)
-            return $"CONFIRMATION NEEDED: tell the customer the new plan will be '{plan.NameEn}' at QAR {plan.MonthlyPriceQar}/month, " +
-                   "effective immediately and prorated on the next bill, then ask them to confirm.";
-
-        try
-        {
-            var oldPlan = account.Plan.NameEn;
-            account.ChangePlan(plan);
-            await db.SaveChangesAsync(cancellationToken);
-            return $"SUCCESS: plan changed from '{oldPlan}' to '{plan.NameEn}' (QAR {plan.MonthlyPriceQar}/month). " +
-                   "A confirmation SMS will be sent to the customer.";
-        }
-        catch (DomainException ex)
-        {
-            return $"NOT ALLOWED: {ex.Message}";
-        }
+        return await ProposeAsync(
+            () => account.EnsurePlanChangeAllowed(plan),
+            PendingActionType.ChangePlan,
+            new ChangePlanPayload(plan.Id, plan.MonthlyPriceQar),
+            $"Change your plan from {account.Plan.NameEn} to {plan.NameEn} for QAR {plan.MonthlyPriceQar:0.##}/month, starting now.",
+            $"تغيير باقتك من {account.Plan.NameAr} إلى {plan.NameAr} مقابل {plan.MonthlyPriceQar:0.##} ر.ق شهرياً، ابتداءً من الآن.",
+            cancellationToken);
     }
 
     private async Task<string> SetRoamingAsync(
         [Description("True to activate roaming, false to deactivate.")] bool enabled,
-        [Description("True only if the customer explicitly confirmed this change in the chat.")] bool customerConfirmed,
         CancellationToken cancellationToken = default)
     {
         await TrackAsync("set_roaming");
         var account = await LoadAccountAsync(cancellationToken);
         if (account is null) return NoAccount;
 
-        if (!customerConfirmed)
-            return $"CONFIRMATION NEEDED: ask the customer to confirm they want roaming turned {(enabled ? "ON" : "OFF")}.";
+        return await ProposeAsync(
+            () => account.EnsureRoamingChangeAllowed(enabled),
+            PendingActionType.SetRoaming,
+            new SetRoamingPayload(enabled),
+            enabled ? "Turn international roaming ON." : "Turn international roaming OFF.",
+            enabled ? "تفعيل التجوال الدولي." : "إيقاف التجوال الدولي.",
+            cancellationToken);
+    }
 
-        try
-        {
-            account.SetRoaming(enabled);
-            await db.SaveChangesAsync(cancellationToken);
-            return $"SUCCESS: roaming is now {(enabled ? "ON" : "OFF")}.";
-        }
-        catch (DomainException ex)
-        {
-            return $"NOT ALLOWED: {ex.Message}";
-        }
+    private async Task<string> RequestRefundAsync(
+        [Description("Month of the bill, as yyyy-MM, e.g. 2026-11.")] string billMonth,
+        [Description("Amount in QAR the customer says was charged wrongly.")] decimal amountQar,
+        [Description("What is wrong with the charge, in the customer's own words, in English.")] string reason,
+        CancellationToken cancellationToken = default)
+    {
+        await TrackAsync("request_refund");
+        var account = await LoadAccountAsync(cancellationToken);
+        if (account is null) return NoAccount;
+
+        if (!DateOnly.TryParseExact(billMonth?.Trim() + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var period))
+            return "NOT ALLOWED: billMonth must look like 2026-11.";
+        var bill = account.Bills.FirstOrDefault(b => b.Period == period);
+        if (bill is null) return $"NOT ALLOWED: there is no bill for {billMonth}. Use get_recent_bills.";
+        if (string.IsNullOrWhiteSpace(reason)) return "NOT ALLOWED: ask the customer what is wrong with the charge first.";
+
+        return await ProposeAsync(
+            () => bill.EnsureRefundAllowed(amountQar),
+            PendingActionType.RequestRefund,
+            new RequestRefundPayload(bill.Id, amountQar, reason),
+            $"Send a refund request for QAR {amountQar:0.##} on your {period.ToString("MMMM yyyy", CultureInfo.InvariantCulture)} bill to the billing team.",
+            $"إرسال طلب استرداد بمبلغ {amountQar:0.##} ر.ق من فاتورة {period:MM/yyyy} إلى فريق الفواتير.",
+            cancellationToken);
+    }
+
+    private async Task<string> GetMyRefundsAsync(CancellationToken cancellationToken = default)
+    {
+        await TrackAsync("get_my_refunds");
+        if (customerAccountId is null) return NoAccount;
+
+        var refunds = await db.RefundRequests.AsNoTracking()
+            .Include(r => r.Bill)
+            .Where(r => r.CustomerAccountId == customerAccountId)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(10)
+            .ToListAsync(cancellationToken);
+
+        return refunds.Count == 0
+            ? "The customer has no refund requests."
+            : Serialize(refunds.Select(r => new
+            {
+                r.Number,
+                billMonth = r.Bill!.Period.ToString("yyyy-MM"),
+                r.AmountQar,
+                status = r.Status.ToString(),
+                r.ReviewNote,
+                created = r.CreatedAt.ToString("yyyy-MM-dd")
+            }));
     }
 
     private async Task<string> CreateSupportTicketAsync(
@@ -282,6 +328,37 @@ public sealed class SupportTools(
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /// <summary>Checks the rules, saves the proposal and shows the customer a Confirm card.</summary>
+    private async Task<string> ProposeAsync<TPayload>(
+        Action checkRules, PendingActionType type, TPayload payload, string summaryEn, string summaryAr, CancellationToken ct)
+    {
+        if (conversation.Status != ConversationStatus.Bot)
+            return "NOT ALLOWED: the conversation is already with the human support team.";
+
+        try
+        {
+            checkRules();
+        }
+        catch (DomainException ex)
+        {
+            return $"NOT ALLOWED: {ex.Message}";
+        }
+
+        var now = DateTime.UtcNow;
+        var older = await db.PendingActions
+            .Where(a => a.ConversationId == conversation.Id && a.Status == PendingActionStatus.Pending)
+            .ToListAsync(ct);
+        foreach (var a in older) a.Supersede(now);
+
+        var action = PendingAction.Propose(conversation, type, JsonSerializer.Serialize(payload), summaryEn, summaryAr, now);
+        db.PendingActions.Add(action);
+        await db.SaveChangesAsync(ct);
+        await notifier.ActionProposedAsync(action.ToDto());
+
+        return $"WAITING FOR CUSTOMER: a Confirm button is now shown for: {summaryEn} " +
+               "NOTHING HAS CHANGED YET. Ask the customer to check the card and press Confirm.";
+    }
 
     private async Task TrackAsync(string tool)
     {

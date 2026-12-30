@@ -9,6 +9,8 @@ import {
   ConversationSummary,
   KnowledgeArticle,
   KnowledgeHit,
+  PendingAction,
+  Refund,
   Ticket,
   TicketStatus
 } from './models';
@@ -45,7 +47,30 @@ export class ApiService {
     return firstValueFrom(this.http.get<Ticket[]>('/api/tickets/mine'));
   }
 
+  myRefunds() {
+    return firstValueFrom(this.http.get<Refund[]>('/api/refunds/mine'));
+  }
+  /** The API answers 204 (null here) when nothing is waiting for the customer. */
+  openAction(conversationId: string) {
+    return firstValueFrom(this.http.get<PendingAction | null>('/api/actions/open', { params: { conversationId } }));
+  }
+  confirmAction(id: string) {
+    return firstValueFrom(this.http.post<PendingAction>(`/api/actions/${id}/confirm`, {}));
+  }
+  cancelAction(id: string) {
+    return firstValueFrom(this.http.post<PendingAction>(`/api/actions/${id}/cancel`, {}));
+  }
+
   // ----- agent
+  allRefunds() {
+    return firstValueFrom(this.http.get<Refund[]>('/api/refunds'));
+  }
+  approveRefund(id: string, note: string) {
+    return firstValueFrom(this.http.post<void>(`/api/refunds/${id}/approve`, { note }));
+  }
+  rejectRefund(id: string, note: string) {
+    return firstValueFrom(this.http.post<void>(`/api/refunds/${id}/reject`, { note }));
+  }
   queue() {
     return firstValueFrom(this.http.get<ConversationSummary[]>('/api/agent/queue'));
   }

@@ -31,6 +31,13 @@ public sealed class AnalyticsService(IAppDbContext db)
             .Select(m => m.ToolsUsed!)
             .ToListAsync(ct);
 
+        var replies = await db.Messages.AsNoTracking()
+            .Where(m => m.CreatedAt >= since && m.DurationMs != null)
+            .Select(m => new { m.DurationMs, m.InputTokens, m.OutputTokens })
+            .ToListAsync(ct);
+        var withTokens = replies.Where(r => r.InputTokens != null && r.OutputTokens != null).ToList();
+        var pendingRefunds = await db.RefundRequests.CountAsync(r => r.Status == RefundStatus.PendingReview, ct);
+
         var waiting = await db.Conversations.CountAsync(c => c.Status == ConversationStatus.WaitingForAgent, ct);
         var openTickets = await db.SupportTickets.CountAsync(
             t => t.Status == TicketStatus.Open || t.Status == TicketStatus.InProgress, ct);
@@ -62,6 +69,12 @@ public sealed class AnalyticsService(IAppDbContext db)
             OpenTickets: openTickets,
             TicketsCreatedByAi: aiTickets,
             AverageMinutesToEscalation: minutesToEscalation.Count == 0 ? null : Math.Round(minutesToEscalation.Average(), 1),
+            PendingRefunds: pendingRefunds,
+            MeasuredAiReplies: replies.Count,
+            AverageReplySeconds: replies.Count == 0 ? null : Math.Round(replies.Average(r => r.DurationMs!.Value) / 1000.0, 1),
+            AverageTokensPerReply: withTokens.Count == 0
+                ? null
+                : Math.Round(withTokens.Average(r => (double)(r.InputTokens!.Value + r.OutputTokens!.Value))),
             Sentiments: Enum.GetValues<Sentiment>()
                 .Select(s => new CountItem(s.ToString(), conversations.Count(c => c.Sentiment == s)))
                 .ToList(),

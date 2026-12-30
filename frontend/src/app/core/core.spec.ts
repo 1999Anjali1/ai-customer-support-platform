@@ -48,7 +48,7 @@ describe('MarkdownPipe', () => {
 describe('TOOL_LABELS', () => {
   it('has English and Arabic labels for every AI tool', () => {
     const tools = [
-      'get_account_summary', 'get_recent_bills', 'list_available_plans', 'change_plan', 'set_roaming',
+      'get_account_summary', 'get_recent_bills', 'list_available_plans', 'change_plan', 'set_roaming', 'request_refund', 'get_my_refunds',
       'create_support_ticket', 'get_my_tickets', 'search_knowledge_base', 'escalate_to_human_agent'
     ];
     for (const tool of tools) {
