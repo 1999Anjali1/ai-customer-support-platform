@@ -75,6 +75,14 @@ services:
     entrypoint: ["/bin/sh", "-c", "sleep 3 && ollama pull nomic-embed-text"]
     restart: "no"
 
+  # Checks the MCP server like a real AI app would. Not started by "up":
+  #   docker compose run --rm --build mcp-check
+  mcp-check:
+    build: ./mcp-check
+    profiles: ["tools"]
+    environment:
+      API_URL: http://api:8080
+
 volumes:
   pgdata:
   ollama:

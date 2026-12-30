@@ -27,6 +27,7 @@ The agent gets an AI-written handover summary and suggested replies.
 | 💳 **Refund requests with human approval** | The AI finds the bill and prepares the request. C# rules stop over-refunding and duplicates. An agent approves or rejects it, and the customer sees the result. |
 | 🧠 **Memory the customer controls** | When a chat ends, the AI saves a one- or two-sentence note for next time. Phone, card and ID numbers are removed in code, only the 3 newest notes from 90 days are used, and customers can see and delete everything. |
 | 🔁 **Backup model** | When the main model is overloaded or silent for 5 seconds, the retry goes to a second model instead of asking the busy one again. |
+| 🔌 **MCP server (read-only)** | Customers can connect another AI app, such as Claude Desktop, to their own account. It can read bills, tickets and help articles, but its key does not work on the REST API or the chat, so it can never change anything. |
 | ⏱️ **AI cost and speed tracking** | Response time and token usage are saved for every AI reply and shown on the dashboard. |
 | 📚 **RAG with hybrid search** | Help-centre articles are chunked and embedded in a background worker and stored in **pgvector** (HNSW index). Search combines semantic and **PostgreSQL full-text** results with **Reciprocal Rank Fusion**. Answers show their sources. |
 | ⚡ **Real-time streaming** | AI answers stream token by token over **SignalR**. Customers see live "Looking up your bills..." tool activity. |
@@ -71,6 +72,7 @@ backend/
  ├─ src/SmartSupport.Api             Controllers, SignalR hub, JWT, OpenAPI (Scalar), exception handling
  └─ tests/SmartSupport.UnitTests     xUnit
 frontend/                            Angular 22 app (customer, agent, admin)
+mcp-check/                           Tests the MCP server with the official MCP client
 evals/                               AI quality tests: questions with known answers, scored
 e2e/                                 Playwright tests against the Docker stack
 ```
@@ -135,6 +137,16 @@ cd backend  && dotnet test            # domain rules, chunking, search query bui
 cd frontend && npm test               # i18n/RTL, markdown rendering, SignalR error handling
 cd e2e      && npx playwright test    # full journey against `docker compose up`
 ```
+
+### MCP server check
+
+Connects with the official MCP client, uses all 6 tools, then tries to misuse the key (20 checks). CI runs it on every push. With the app running:
+
+```bash
+docker compose run --rm --build mcp-check
+```
+
+To connect a real AI app, log in as a customer and open **Connect AI apps**.
 
 ### AI quality tests
 

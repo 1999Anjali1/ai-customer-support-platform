@@ -51,7 +51,7 @@ public record PlanDto(
     int InternationalMinutes,
     bool Is5G);
 
-public record BillDto(Guid Id, DateOnly Period, decimal AmountQar, DateOnly DueDate, BillStatus Status, DateTime? PaidAt);
+public record BillDto(Guid Id, DateOnly Period, decimal AmountQar, DateOnly DueDate, BillStatus Status, DateTime? PaidAt, bool IsOverdue);
 
 public record AccountDto(
     string AccountNumber,

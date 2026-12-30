@@ -318,6 +318,11 @@ label.btn { color: var(--text); font-size: 0.9rem; }
 .facts dt { color: var(--muted); } .facts dd { margin: 0; font-weight: 600; }
 .bills { list-style: none; padding: 0; margin: 0; font-size: 0.84rem; }
 .bills li { display: grid; grid-template-columns: 1fr auto auto; gap: 0.6rem; align-items: center; padding: 0.4rem 0; border-bottom: 1px dashed var(--border); }
+.connect { max-width: 760px; }
+.connect pre {
+  padding: 0.9rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere;
+}
 .memory { list-style: none; padding: 0; margin: 0 0 0.75rem; }
 .memory li { padding: 0.55rem 0; border-bottom: 1px dashed var(--border); font-size: 0.88rem; }
 .memory p { margin: 0 0 0.3rem; }

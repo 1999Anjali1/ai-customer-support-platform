@@ -2,11 +2,11 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using SmartSupport.Api.Auth;
 using SmartSupport.Api.Hubs;
 using SmartSupport.Api.Infrastructure;
+using SmartSupport.Api.Mcp;
 using SmartSupport.Application;
 using SmartSupport.Application.Abstractions;
 using SmartSupport.Infrastructure;
@@ -32,19 +32,7 @@ builder.Services
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false; // keep "sub", "role", "name" as they are in the token
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwt.Issuer,
-            ValidateAudience = true,
-            ValidAudience = jwt.Audience,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = jwt.SigningKey(),
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.FromMinutes(1),
-            NameClaimType = AppClaims.Name,
-            RoleClaimType = AppClaims.Role
-        };
+        options.TokenValidationParameters = jwt.Validation(jwt.Audience);
 
         // Browsers can't send headers on WebSockets, so SignalR passes the token in the query string.
         options.Events = new JwtBearerEvents
@@ -57,8 +45,14 @@ builder.Services
                 return Task.CompletedTask;
             }
         };
+    })
+    .AddJwtBearer(McpSetup.Scheme, options => // read-only keys for other AI apps, only valid at /mcp
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = jwt.Validation(jwt.McpAudience);
     });
 builder.Services.AddAuthorization();
+builder.Services.AddCustomerMcpServer();
 
 // ---------------------------------------------------------------- web
 builder.Services.AddControllers()
@@ -114,6 +108,7 @@ app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHub<SupportHub>("/hubs/support");
+app.MapCustomerMcpServer(); // /mcp
 app.MapHealthChecks("/health");
 app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription();
 
