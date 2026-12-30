@@ -80,6 +80,12 @@ It repeats this until the model writes a final answer.
 - Earlier versions used a `customerConfirmed` tool parameter. The model filled that in itself, so it was not a real control.
 - Business rules run in the domain (`ChangePlan`). If one fails, the tool returns `NOT ALLOWED: <reason>` and the model explains it politely.
 
+**Memory across chats:**
+- When a chat ends, `ConversationInsightsWorker` asks the model once for sentiment, topic and a short note. The note is saved in `Conversation.MemoryNote`.
+- `Conversation.Remember` cleans the note in code: one line, at most 300 characters, no phone, card or ID numbers.
+- `MemoryService.RecallAsync` gives the next chat the 3 newest notes from the last 90 days. The customer's own card shows the same list, so nothing is hidden.
+- Notes come from text a customer typed, so they are untrusted. They are never a source of rights: every rule still runs in C#, and nothing changes without the Confirm button.
+
 ## 5. RAG: how the AI knows the policies
 
 1. An admin saves an article. `KnowledgeService` stores it with status **Pending** and pushes its id onto a `Channel` (an in-memory queue).

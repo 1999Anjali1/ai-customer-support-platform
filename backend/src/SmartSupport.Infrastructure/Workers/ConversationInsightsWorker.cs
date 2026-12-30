@@ -14,7 +14,8 @@ namespace SmartSupport.Infrastructure.Workers;
 /// <summary>
 /// Runs every minute:
 ///  1. Closes AI conversations that have been idle for 30 minutes.
-///  2. Classifies finished conversations (sentiment + topic) with the LLM for the analytics dashboard.
+///  2. Classifies finished conversations with the LLM: sentiment and topic for the dashboard, and a short
+///     memory note for the customer's next chat.
 /// </summary>
 public sealed class ConversationInsightsWorker(
     IServiceScopeFactory scopeFactory,

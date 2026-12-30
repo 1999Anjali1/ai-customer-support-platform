@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using SmartSupport.Domain.Common;
 using SmartSupport.Domain.Enums;
 
@@ -7,7 +8,7 @@ namespace SmartSupport.Domain.Entities;
 /// A chat session between a customer and support (AI first, human if escalated).
 /// All status changes go through methods so the state machine is always valid.
 /// </summary>
-public class Conversation
+public partial class Conversation
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
@@ -28,6 +29,12 @@ public class Conversation
     public string? Summary { get; set; }
     public Sentiment? Sentiment { get; set; }
     public string? Topic { get; set; }
+
+    /// <summary>
+    /// One or two sentences the AI may use in the customer's NEXT chats. The customer can see and delete it.
+    /// Null when there is no note (yet). Empty when the customer said "forget": then no note is ever written for this chat.
+    /// </summary>
+    public string? MemoryNote { get; private set; }
 
     /// <summary>True when the conversation was closed without any human agent involved.</summary>
     public bool? ResolvedByAi { get; private set; }
@@ -113,6 +120,32 @@ public class Conversation
         Status = ConversationStatus.Resolved;
         ResolvedAt = DateTime.UtcNow;
     }
+
+    public const int MaxMemoryLength = 300;
+
+    /// <summary>
+    /// The note is written by a model from text a customer typed, so it is cleaned in code:
+    /// one line, short, and without phone, card or ID numbers. Ticket numbers (TCK-…, RFD-…) and dates are kept.
+    /// </summary>
+    public void Remember(string? note)
+    {
+        if (MemoryNote == string.Empty) return; // the customer asked to forget this chat
+
+        var text = Whitespace().Replace(note ?? string.Empty, " ").Trim();
+        text = LongNumber().Replace(text, "[number removed]");
+        if (text.Length > MaxMemoryLength) text = text[..MaxMemoryLength].TrimEnd() + "…";
+        MemoryNote = text.Length == 0 ? null : text;
+    }
+
+    /// <summary>Also works before the note exists: notes are written in the background, about a minute after a chat ends.</summary>
+    public void Forget() => MemoryNote = string.Empty;
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespace();
+
+    // 8 or more digits, also when written with spaces or dashes.
+    [GeneratedRegex(@"(?<!(?:TCK|RFD)-)(?<!\d)(?!\d{4}-\d{2}-\d{2}(?!\d))\+?\d(?:[\s-]?\d){7,}")]
+    private static partial Regex LongNumber();
 
     private static string? JoinOrNull(IEnumerable<string>? values)
     {

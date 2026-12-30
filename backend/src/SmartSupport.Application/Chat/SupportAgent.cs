@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using SmartSupport.Application.Abstractions;
+using SmartSupport.Application.Dtos;
+using SmartSupport.Application.Memory;
 using SmartSupport.Domain.Entities;
 using SmartSupport.Domain.Enums;
 
@@ -25,6 +27,7 @@ public sealed class SupportAgent(
     IAppDbContext db,
     IKnowledgeSearch knowledge,
     ISupportNotifier notifier,
+    MemoryService memory,
     ILogger<SupportAgent> logger)
 {
     private const int HistoryLimit = 20;
@@ -47,7 +50,8 @@ public sealed class SupportAgent(
             .ToListAsync(cancellationToken);
         recentActions.Reverse();
 
-        var prompt = BuildPrompt(conversation, customer, account, recentActions);
+        var memories = await memory.RecallAsync(customer.Id, conversation.Id, cancellationToken);
+        var prompt = BuildPrompt(conversation, customer, account, recentActions, memories);
         var tools = new SupportTools(db, knowledge, notifier, conversation, customer.CustomerAccountId);
         var options = new ChatOptions
         {
@@ -100,11 +104,12 @@ public sealed class SupportAgent(
     }
 
     internal static List<ChatMessage> BuildPrompt(
-        Conversation conversation, User customer, CustomerAccount? account, IReadOnlyList<PendingAction>? recentActions = null)
+        Conversation conversation, User customer, CustomerAccount? account,
+        IReadOnlyList<PendingAction>? recentActions = null, IReadOnlyList<MemoryNoteDto>? memories = null)
     {
         var messages = new List<ChatMessage>
         {
-            new(ChatRole.System, Prompts.SupportAgent(customer, account, DateTime.UtcNow, recentActions))
+            new(ChatRole.System, Prompts.SupportAgent(customer, account, DateTime.UtcNow, recentActions, memories, conversation.Language))
         };
 
         var history = conversation.Messages

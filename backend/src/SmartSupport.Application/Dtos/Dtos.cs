@@ -35,6 +35,9 @@ public record ConversationDetailDto(
     IReadOnlyList<MessageDto> Messages,
     bool AiReplying);
 
+/// <summary>One thing the AI remembers. The id is the chat it came from.</summary>
+public record MemoryNoteDto(Guid Id, string Note, DateTime Date);
+
 // ---------- Customer account ----------
 
 public record PlanDto(

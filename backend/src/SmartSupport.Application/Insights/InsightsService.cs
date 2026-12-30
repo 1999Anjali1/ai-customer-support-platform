@@ -58,7 +58,7 @@ public sealed class InsightsService(IChatClient chatClient, IAppDbContext db, IK
         return response.Text.Trim();
     }
 
-    /// <summary>Sets sentiment and topic on a finished conversation.</summary>
+    /// <summary>Sets sentiment, topic and the memory note on a finished conversation, in one model call.</summary>
     public async Task ClassifyAsync(Conversation conversation, CancellationToken ct = default)
     {
         var transcript = BuildTranscript(conversation.Messages);
@@ -71,6 +71,7 @@ public sealed class InsightsService(IChatClient chatClient, IAppDbContext db, IK
         var (sentiment, topic) = InsightParser.Parse(response.Text);
         conversation.Sentiment = sentiment;
         conversation.Topic = topic;
+        conversation.Remember(InsightParser.ParseMemory(response.Text));
     }
 
     private async Task<Conversation> LoadAsync(Guid id, CancellationToken ct) =>
@@ -102,6 +103,25 @@ public sealed class InsightsService(IChatClient chatClient, IAppDbContext db, IK
 public static class InsightParser
 {
     private static readonly string[] Topics = ["Billing", "Plans", "Roaming", "Network", "Device", "Account", "Payments", "Other"];
+
+    /// <summary>The "memory" text, or null when it is missing or the JSON is broken.</summary>
+    public static string? ParseMemory(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var start = raw.IndexOf('{');
+        var end = raw.LastIndexOf('}');
+        if (start < 0 || end <= start) return null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(raw[start..(end + 1)]);
+            return doc.RootElement.TryGetProperty("memory", out var m) && m.ValueKind == JsonValueKind.String ? m.GetString() : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     public static (Sentiment Sentiment, string Topic) Parse(string? raw)
     {

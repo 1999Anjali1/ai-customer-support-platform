@@ -318,6 +318,9 @@ label.btn { color: var(--text); font-size: 0.9rem; }
 .facts dt { color: var(--muted); } .facts dd { margin: 0; font-weight: 600; }
 .bills { list-style: none; padding: 0; margin: 0; font-size: 0.84rem; }
 .bills li { display: grid; grid-template-columns: 1fr auto auto; gap: 0.6rem; align-items: center; padding: 0.4rem 0; border-bottom: 1px dashed var(--border); }
+.memory { list-style: none; padding: 0; margin: 0 0 0.75rem; }
+.memory li { padding: 0.55rem 0; border-bottom: 1px dashed var(--border); font-size: 0.88rem; }
+.memory p { margin: 0 0 0.3rem; }
 .how-it-works { background: linear-gradient(160deg, #fff, var(--teal-50)); }
 
 /* ---------- agent console ---------- */
@@ -388,6 +391,7 @@ td select { padding: 0.3rem 0.5rem; }
   .login-page { grid-template-columns: 1fr; }
   .chat-layout { grid-template-columns: 1fr; height: auto; }
   .chat-layout .chat-panel { height: 75vh; }
+  .side-panel { overflow: visible; }
   .charts { grid-template-columns: 1fr; }
   .console { grid-template-columns: 1fr; }
   .copilot { flex-direction: column; }

@@ -6,6 +6,7 @@ using SmartSupport.Application.Chat;
 using SmartSupport.Application.Conversations;
 using SmartSupport.Application.Insights;
 using SmartSupport.Application.Knowledge;
+using SmartSupport.Application.Memory;
 using SmartSupport.Application.Refunds;
 using SmartSupport.Application.Tickets;
 
@@ -24,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<TicketService>();
         services.AddScoped<AccountService>();
         services.AddScoped<RefundService>();
+        services.AddScoped<MemoryService>();
         services.AddScoped<PendingActionService>();
         return services;
     }

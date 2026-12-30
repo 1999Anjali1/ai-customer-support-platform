@@ -38,7 +38,10 @@ public sealed class ChatModelOptions
     /// How long to wait for the model before trying again. Normal calls start answering in 1-2 seconds,
     /// but now and then one never answers, and a new try is much faster than waiting.
     /// </summary>
-    public int TimeoutSeconds { get; set; } = 8;
+    public int TimeoutSeconds { get; set; } = 5;
+
+    /// <summary>Used for retries when the first model is busy or silent. Same provider and key. Empty = keep the same model.</summary>
+    public string? FallbackModel { get; set; } = "gemini-3.5-flash-lite";
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
 }
@@ -115,6 +118,10 @@ public static class AiSetup
             NetworkTimeout = TimeSpan.FromSeconds(chat.TimeoutSeconds),
             RetryPolicy = new ClientRetryPolicy(maxRetries: 3)
         };
+        // The default backup is a Gemini model, so other providers only get one when it is set for them.
+        if (!string.IsNullOrWhiteSpace(chat.FallbackModel)
+            && (GeminiThoughtSignaturePolicy.IsGeminiEndpoint(chat.Endpoint) || !chat.FallbackModel.StartsWith("gemini", StringComparison.OrdinalIgnoreCase)))
+            options.AddPolicy(new FallbackModelPolicy(chat.FallbackModel), PipelinePosition.PerTry);
         options.AddPolicy(new ModelCallLoggingPolicy(loggerFactory.CreateLogger<ModelCallLoggingPolicy>()), PipelinePosition.PerTry);
         if (GeminiThoughtSignaturePolicy.IsGeminiEndpoint(chat.Endpoint))
             options.AddPolicy(new GeminiThoughtSignaturePolicy(), PipelinePosition.PerCall);
