@@ -24,7 +24,7 @@ public static class Mapping
     public static PlanDto ToDto(this Plan p) => new(
         p.Id, p.Code, p.NameEn, p.NameAr, p.MonthlyPriceQar, p.DataGb, p.LocalMinutes, p.InternationalMinutes, p.Is5G);
 
-    public static BillDto ToDto(this Bill b) => new(b.Id, b.Period, b.AmountQar, b.DueDate, b.Status, b.PaidAt);
+    public static BillDto ToDto(this Bill b) => new(b.Id, b.Period, b.AmountQar, b.DueDate, b.Status, b.PaidAt, b.CountsAsOverdue);
 
     public static PendingActionDto ToDto(this PendingAction a) => new(
         a.Id, a.ConversationId, a.Type, a.Status, a.SummaryEn, a.SummaryAr, a.ExpiresAt);

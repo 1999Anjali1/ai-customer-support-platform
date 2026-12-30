@@ -85,6 +85,12 @@ jobs:
           echo "--- agent queue"; curl -sf -H "$AUTH" http://localhost:5080/api/agent/queue | jq length
           echo "--- unauthorised access is rejected"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5080/api/analytics/overview)" = "401"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: MCP server – real client and security checks
+        working-directory: mcp-check
+        run: npm ci && API_URL=http://localhost:5080 npm start
       - name: API log
         if: always()
         run: cat api.log

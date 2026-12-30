@@ -15,6 +15,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { path: '/chat', label: 'chat', icon: '💬', roles: ['Customer'] },
   { path: '/my-tickets', label: 'myTickets', icon: '🎫', roles: ['Customer'] },
+  { path: '/connect', label: 'connect', icon: '🔌', roles: ['Customer'] },
   { path: '/agent', label: 'agentConsole', icon: '🎧', roles: ['Agent', 'Admin'] },
   { path: '/tickets', label: 'tickets', icon: '🎫', roles: ['Agent', 'Admin'] },
   { path: '/refunds', label: 'refunds', icon: '💳', roles: ['Agent', 'Admin'] },

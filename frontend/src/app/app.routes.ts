@@ -24,6 +24,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/customer/my-tickets.component').then(m => m.MyTicketsComponent)
       },
       {
+        path: 'connect',
+        canActivate: [roleGuard('Customer')],
+        loadComponent: () => import('./pages/customer/connect.component').then(m => m.ConnectComponent)
+      },
+      {
         path: 'agent',
         canActivate: [roleGuard('Agent', 'Admin')],
         loadComponent: () => import('./pages/agent/agent-console.component').then(m => m.AgentConsoleComponent)

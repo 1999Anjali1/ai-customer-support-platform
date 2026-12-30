@@ -68,6 +68,9 @@ export class ApiService {
   forget(id: string) {
     return firstValueFrom(this.http.delete<void>(`/api/memory/${id}`));
   }
+  createMcpKey() {
+    return firstValueFrom(this.http.post<{ key: string; expiresAt: string }>('/api/mcp-key', {}));
+  }
   forgetAll() {
     return firstValueFrom(this.http.delete<void>('/api/memory'));
   }

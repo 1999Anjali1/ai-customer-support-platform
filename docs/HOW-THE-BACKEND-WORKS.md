@@ -86,6 +86,12 @@ It repeats this until the model writes a final answer.
 - `MemoryService.RecallAsync` gives the next chat the 3 newest notes from the last 90 days. The customer's own card shows the same list, so nothing is hidden.
 - Notes come from text a customer typed, so they are untrusted. They are never a source of rights: every rule still runs in C#, and nothing changes without the Confirm button.
 
+**MCP server (`/mcp`):**
+- `CustomerTools` offers 6 read-only tools to other AI apps. The customer comes from the key, never from a tool parameter.
+- An MCP key is a JWT with its own audience (`SmartSupport.Mcp`) and its own authentication scheme. The REST API and the chat only accept `SmartSupport.Web`, so a leaked or misused key can read for up to 24 hours but never change anything.
+- Known limit: keys are not stored, so a single key can't be cancelled early. A production version would keep a list of keys that customers can revoke.
+- Data that leaves the system is kept small: no account number, and only the last 4 digits of the phone number.
+
 ## 5. RAG: how the AI knows the policies
 
 1. An admin saves an article. `KnowledgeService` stores it with status **Pending** and pushes its id onto a `Channel` (an in-memory queue).
