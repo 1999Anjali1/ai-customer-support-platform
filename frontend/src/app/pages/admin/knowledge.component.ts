@@ -95,7 +95,7 @@ import { IconComponent } from '../../shared/icon.component';
           <tbody>
             @for (a of articles(); track a.id) {
               <tr>
-                <td class="min-w-56 font-medium" dir="auto">{{ a.title }}</td>
+                <td class="min-w-56 font-medium"><bdi>{{ a.title }}</bdi></td>
                 <td>{{ a.category }}</td>
                 <td>{{ a.language === 'ar' ? 'Arabic' : 'English' }}</td>
                 <td class="tabular-nums">{{ a.chunkCount }}</td>

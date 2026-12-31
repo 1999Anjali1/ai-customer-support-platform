@@ -118,6 +118,10 @@ SignalR is ASP.NET Core's WebSocket library, similar to Socket.IO.
 - `[Authorize(Roles = "Agent,Admin")]` on controllers and hub methods handles role-based access.
 - `MapInboundClaims = false` keeps claim names short (`sub`, `role`, `name`).
 
+**Sign-up** (`SignUpService`): a new customer sends a name, email, password and plan. The code checks them, creates the
+login, the phone line and the first bill, and saves them together. The role is always `Customer`; a role sent by the browser
+is ignored. The database allows each email only once, and the password is saved as a hash.
+
 ## 8. Errors
 
 Business errors are exceptions (`DomainException`, `NotFoundException`, `ForbiddenException`).

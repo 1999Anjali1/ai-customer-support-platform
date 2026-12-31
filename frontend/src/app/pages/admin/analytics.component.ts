@@ -41,7 +41,7 @@ Chart.defaults.color = '#546371';
             <h2>Solved by the AI without a person</h2>
             <div>
               <strong class="text-6xl font-semibold tracking-tight">{{ d.aiResolutionRate | number: '1.0-1' }}%</strong>
-              <p class="mt-2 text-sea-100">{{ d.resolvedByAi }} finished chats, {{ d.totalConversations }} chats in total</p>
+              <p class="mt-2 text-sea-100">{{ d.resolvedByAi }} chats solved. The percentage counts finished chats only.</p>
             </div>
           </div>
           <div class="kpi bg-white p-5">

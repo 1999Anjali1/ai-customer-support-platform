@@ -12,14 +12,15 @@ ASP.NET Core 10 · Angular 22 · Tailwind CSS · PostgreSQL + pgvector · Signal
 
 **Try this in the demo:** sign in as *Rahul* and ask *"Change my plan to Smart 150"* (blocked by a rule in C#), then *"I was charged QAR 50 wrongly on last month's bill for a premium SMS. I want a refund"*. Type *"yes, confirm it"*: nothing happens until you press the button. Then sign in as *Sara* to approve the refund. (The demo is shared: if another visitor already asked for this refund, the AI will tell you so until the next reset.)
 
-SmartSupport AI is a customer support system for **Sahab Telecom**, a fictional mobile operator in Qatar.
+SmartSupport AI is a customer support system. This demo runs it for **Sahab Telecom**, a made-up mobile company in Qatar, so the AI has plans, bills and help articles to work with.
 Customers chat with an **AI agent** in **Arabic or English**. The agent does more than answer questions: it
 reads the customer's bills, prepares plan changes and refunds, and opens tickets by calling **secure C# tools**.
 It answers policy questions from the help centre using **RAG (hybrid vector + keyword search)**.
 When the AI can't help, or the customer asks for a person, the chat is **handed over live to a human agent**.
 The agent gets an AI-written handover summary and suggested replies.
 
-<p align="center"><img src="docs/screenshots/2-customer-with-agent.png" alt="Customer chat" width="900"></p>
+<p align="center"><img src="docs/screenshots/0-login.png" alt="Sign-in page with an example refund chat" width="900"></p>
+<p align="center"><img src="docs/screenshots/2-customer-with-agent.png" alt="Customer chat with the AI and a human agent" width="900"></p>
 
 ---
 
@@ -105,6 +106,8 @@ docker compose up --build
 ```
 
 Open **http://localhost:4200**. API docs are at **http://localhost:5080/scalar**.
+
+To join as a new customer, click **Create account** and choose a plan. Or use a demo user:
 
 | Demo user (password `Demo@123`) | Role | Try this |
 |---|---|---|
