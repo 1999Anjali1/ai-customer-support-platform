@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService, ArticleInput, errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { KnowledgeArticle, KnowledgeHit } from '../../core/models';
+import { IconComponent } from '../../shared/icon.component';
 
 /**
  * Admin page for the help-centre articles the AI uses (RAG).
@@ -11,109 +12,110 @@ import { KnowledgeArticle, KnowledgeHit } from '../../core/models';
  */
 @Component({
   selector: 'app-knowledge',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, IconComponent],
   template: `
-    <div class="page-header">
-      <div>
-        <h1>Knowledge base</h1>
-        <p class="muted">Articles the AI searches before answering policy questions. {{ articles().length }} articles · {{ totalChunks() }} chunks indexed.</p>
-      </div>
-      @if (isAdmin()) {
-        <div class="row gap">
-          <label class="btn ghost">
-            ⬆ Upload .md / .txt
-            <input type="file" accept=".md,.txt" hidden (change)="upload($event)" />
-          </label>
-          <button class="btn primary" (click)="newArticle()">+ New article</button>
+    <div class="page">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="page-title">Knowledge base</h1>
+          <p class="mt-1 text-soft">The AI searches these {{ articles().length }} articles ({{ totalChunks() }} indexed parts) before it answers a policy question.</p>
         </div>
-      }
-    </div>
-
-    @if (error()) { <p class="alert error">{{ error() }}</p> }
-
-    <div class="kb-layout">
-      <section class="card">
-        <h3>🔎 Test retrieval</h3>
-        <p class="muted small">Type a customer question to see which chunks the AI would receive (hybrid vector + keyword search).</p>
-        <form class="row gap" (ngSubmit)="search()">
-          <input name="q" class="grow" dir="auto" [(ngModel)]="query" placeholder="e.g. I'm going to Riyadh, how much is roaming?" />
-          <button class="btn" type="submit" [disabled]="!query.trim()">Search</button>
-        </form>
-        @if (hits(); as list) {
-          @if (list.length === 0) {
-            <p class="muted small">No relevant chunks found.</p>
-          }
-          @for (h of list; track $index) {
-            <div class="hit">
-              <div class="row between small">
-                <strong>{{ h.articleTitle }}</strong>
-                <span class="muted">score {{ h.score }} · {{ h.matchedBy }}</span>
-              </div>
-              <p class="small" dir="auto">{{ h.content }}</p>
-            </div>
-          }
+        @if (isAdmin()) {
+          <div class="flex flex-wrap gap-2">
+            <label class="btn">
+              <app-icon name="upload" /> Upload .md or .txt
+              <input type="file" accept=".md,.txt" class="sr-only" (change)="upload($event)" />
+            </label>
+            <button class="btn btn-primary" (click)="newArticle()"><app-icon name="plus" /> New article</button>
+          </div>
         }
-      </section>
+      </div>
+
+      @if (error()) { <p class="alert mt-4" role="alert">{{ error() }}</p> }
 
       @if (editing(); as form) {
-        <section class="card">
-          <h3>{{ form.id ? 'Edit article' : 'New article' }}</h3>
-          <form class="stack" (ngSubmit)="save()">
-            <label>Title <input name="title" [(ngModel)]="form.title" required dir="auto" /></label>
-            <div class="row gap">
-              <label class="grow">Category
-                <input name="category" [(ngModel)]="form.category" list="categories" required />
+        <section class="panel mt-6 p-5 sm:p-6">
+          <h2 class="text-lg font-semibold">{{ form.id ? 'Edit article' : 'New article' }}</h2>
+          <form class="mt-4 grid gap-4" (ngSubmit)="save()">
+            <label class="field">Title <input class="input" name="title" [(ngModel)]="form.title" required dir="auto" /></label>
+            <div class="grid gap-4 sm:grid-cols-[1fr_12rem]">
+              <label class="field">Category
+                <input class="input" name="category" [(ngModel)]="form.category" list="categories" required />
                 <datalist id="categories">
                   @for (c of categories(); track c) { <option [value]="c"></option> }
                 </datalist>
               </label>
-              <label>Language
-                <select name="language" [(ngModel)]="form.language">
+              <label class="field">Language
+                <select class="input" name="language" [(ngModel)]="form.language">
                   <option value="en">English</option>
                   <option value="ar">Arabic</option>
                 </select>
               </label>
             </div>
-            <label>Content (Markdown supported)
-              <textarea name="content" rows="12" [(ngModel)]="form.content" required dir="auto"></textarea>
+            <label class="field">Content (Markdown works)
+              <textarea class="input" name="content" rows="12" [(ngModel)]="form.content" required dir="auto"></textarea>
             </label>
-            <div class="row gap">
-              <button class="btn primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save & index' }}</button>
-              <button class="btn ghost" type="button" (click)="editing.set(null)">Cancel</button>
+            <div class="flex gap-2">
+              <button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save article' }}</button>
+              <button class="btn" type="button" (click)="editing.set(null)">Cancel</button>
             </div>
           </form>
         </section>
       }
-    </div>
 
-    <div class="card table-card">
-      <table>
-        <thead>
-          <tr><th>Title</th><th>Category</th><th>Lang</th><th>Chunks</th><th>Status</th><th>Indexed</th><th></th></tr>
-        </thead>
-        <tbody>
-          @for (a of articles(); track a.id) {
-            <tr>
-              <td dir="auto"><strong>{{ a.title }}</strong></td>
-              <td><span class="badge">{{ a.category }}</span></td>
-              <td>{{ a.language.toUpperCase() }}</td>
-              <td>{{ a.chunkCount }}</td>
-              <td>
-                <span class="status" [class]="'status ' + a.status.toLowerCase()" [title]="a.indexingError ?? ''">{{ a.status }}</span>
-                @if (a.indexingError) { <span class="warn-icon" [title]="a.indexingError">⚠️</span> }
-              </td>
-              <td class="muted small">{{ a.indexedAt ? (a.indexedAt | date: 'MMM d, HH:mm') : '—' }}</td>
-              <td class="actions">
+      <section class="panel mt-6 p-5 sm:p-6">
+        <h2 class="font-semibold">Test the search</h2>
+        <p class="mt-0.5 text-sm text-soft">Type a customer's question to see which parts of the articles the AI would get.</p>
+        <form class="mt-3 flex gap-2" (ngSubmit)="search()">
+          <input class="input min-w-0 flex-1" name="q" dir="auto" aria-label="Customer question" [(ngModel)]="query" placeholder="I'm going to Riyadh, how much is roaming?" />
+          <button class="btn" type="submit" [disabled]="!query.trim()"><app-icon name="search" /> Search</button>
+        </form>
+        @if (hits(); as list) {
+          <div class="mt-4 divide-y divide-line">
+            @for (h of list; track $index) {
+              <div class="hit py-3">
+                <div class="flex flex-wrap justify-between gap-x-4 text-sm">
+                  <strong class="font-medium" dir="auto">{{ h.articleTitle }}</strong>
+                  <span class="text-soft">score {{ h.score }}, found by {{ h.matchedBy }}</span>
+                </div>
+                <p class="mt-1 text-sm whitespace-pre-line text-soft" dir="auto">{{ h.content }}</p>
+              </div>
+            } @empty {
+              <p class="py-3 text-sm text-soft">No article matches this question. The AI would say it doesn't know.</p>
+            }
+          </div>
+        }
+      </section>
+
+      <div class="panel mt-6 overflow-x-auto">
+        <table class="data-table">
+          <thead>
+            <tr><th>Title</th><th>Category</th><th>Language</th><th>Parts</th><th>Status</th><th>Indexed</th>@if (isAdmin()) { <th><span class="sr-only">Actions</span></th> }</tr>
+          </thead>
+          <tbody>
+            @for (a of articles(); track a.id) {
+              <tr>
+                <td class="min-w-56 font-medium" dir="auto">{{ a.title }}</td>
+                <td>{{ a.category }}</td>
+                <td>{{ a.language === 'ar' ? 'Arabic' : 'English' }}</td>
+                <td class="tabular-nums">{{ a.chunkCount }}</td>
+                <td>
+                  <span [class]="'status ' + a.status.toLowerCase()">{{ a.status }}</span>
+                  @if (a.indexingError) { <span class="mt-1 block max-w-60 text-[13px] text-red-700">{{ a.indexingError }}</span> }
+                </td>
+                <td class="whitespace-nowrap text-soft">{{ a.indexedAt ? (a.indexedAt | date: 'MMM d, HH:mm') : 'Not yet' }}</td>
                 @if (isAdmin()) {
-                  <button class="btn ghost small" (click)="edit(a)">Edit</button>
-                  <button class="btn ghost small" (click)="reindex(a)">Re-index</button>
-                  <button class="btn ghost small danger" (click)="remove(a)">Delete</button>
+                  <td class="text-end whitespace-nowrap">
+                    <button class="btn btn-sm btn-quiet" (click)="edit(a)">Edit</button>
+                    <button class="btn btn-sm btn-quiet" (click)="reindex(a)">Re-index</button>
+                    <button class="btn btn-sm btn-quiet text-red-700" (click)="remove(a)">Delete</button>
+                  </td>
                 }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
   `
 })

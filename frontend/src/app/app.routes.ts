@@ -9,6 +9,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent)
   },
   {
+    path: 'signup',
+    loadComponent: () => import('./pages/login/signup.component').then(m => m.SignupComponent)
+  },
+  {
     path: '',
     component: ShellComponent,
     canActivate: [roleGuard()],

@@ -72,8 +72,10 @@ test('admin sees analytics and can search the knowledge base', async ({ browser 
   const admin = await login(browser, 'Omar Haddad');
   await expect(admin).toHaveURL(/analytics/);
   await expect(admin.locator('.kpi.highlight')).toContainText('%');
-  await admin.waitForTimeout(800); // chart animation
-  await admin.screenshot({ path: `${shots}/4-analytics.png`, fullPage: true });
+  await admin.setViewportSize({ width: 1440, height: 1100 }); // the page scrolls inside the frame, so make room for all charts
+  await admin.waitForTimeout(1200); // chart animation
+  await admin.screenshot({ path: `${shots}/4-analytics.png` });
+  await admin.setViewportSize({ width: 1440, height: 900 });
 
   await admin.getByRole('link', { name: /Knowledge base/ }).click();
   await expect(admin.locator('tbody tr')).toHaveCount(10);
@@ -91,6 +93,21 @@ test('Arabic customer gets a right-to-left interface', async ({ browser }) => {
   await expect(customer.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(customer.locator('.msg').first()).toContainText('مرحباً');
   await customer.screenshot({ path: `${shots}/6-arabic-rtl.png` });
+});
+
+test('a new customer creates an account and lands in the chat', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByRole('link', { name: 'Create account' }).click();
+  await page.getByLabel('Full name').fill('Aisha Al-Kuwari');
+  await page.getByLabel('Email').fill(`aisha.${Date.now()}@example.com`);
+  await page.getByLabel('Password', { exact: true }).fill('green tea 42');
+  await page.getByRole('radio', { name: /Smart 100/ }).check();
+  await page.screenshot({ path: `${shots}/7-sign-up.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Create account' }).click();
+
+  await expect(page).toHaveURL(/chat/);
+  await expect(page.locator('.msg').first()).toContainText('Aisha');
+  await expect(page.locator('.account-card')).toContainText('Smart 100');
 });
 
 test('login page', async ({ page }) => {

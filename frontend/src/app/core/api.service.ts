@@ -11,6 +11,7 @@ import {
   KnowledgeHit,
   MemoryNote,
   PendingAction,
+  Plan,
   Refund,
   Ticket,
   TicketStatus
@@ -27,6 +28,11 @@ export interface ArticleInput {
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
+
+  /** Open to everyone: shown on the sign-up page. */
+  plans() {
+    return firstValueFrom(this.http.get<Plan[]>('/api/plans'));
+  }
 
   // ----- customer
   startConversation(language: string) {
@@ -147,6 +153,8 @@ export class ApiService {
 
 /** Pulls the human-readable message out of an API error (ProblemDetails). */
 export function errorMessage(err: unknown, fallback = 'Something went wrong.'): string {
-  const e = err as { error?: { title?: string; detail?: string }; message?: string };
+  const e = err as { status?: number; error?: { title?: string; detail?: string }; message?: string };
+  if (e?.status === 429) return 'Too many tries. Please wait a few minutes and try again.';
+  if (e?.status === 0) return "Can't reach the server. Check your connection and try again.";
   return e?.error?.detail || e?.error?.title || e?.message || fallback;
 }

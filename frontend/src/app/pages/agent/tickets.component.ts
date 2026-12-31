@@ -8,54 +8,62 @@ import { Ticket, TicketStatus } from '../../core/models';
   selector: 'app-tickets',
   imports: [DatePipe, FormsModule],
   template: `
-    <div class="page-header">
-      <h1>Support tickets</h1>
-      <div class="row gap">
-        <input class="search" placeholder="Search tickets…" [(ngModel)]="query" />
-        <select [(ngModel)]="statusFilter">
-          <option value="">All statuses</option>
-          @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }
-        </select>
+    <div class="page">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <h1 class="page-title">Support tickets</h1>
+        <div class="flex flex-wrap gap-2">
+          <input class="input w-60!" type="search" placeholder="Search tickets" aria-label="Search tickets" [(ngModel)]="query" />
+          <select class="input w-auto!" aria-label="Filter by status" [(ngModel)]="statusFilter">
+            <option value="">All statuses</option>
+            @for (s of statuses; track s) { <option [value]="s">{{ statusText[s] }}</option> }
+          </select>
+        </div>
       </div>
-    </div>
 
-    @if (error()) { <p class="alert error">{{ error() }}</p> }
+      @if (error()) { <p class="alert mt-4" role="alert">{{ error() }}</p> }
 
-    <div class="card table-card">
-      <table>
-        <thead>
-          <tr>
-            <th>Ticket</th>
-            <th>Customer</th>
-            <th>Subject</th>
-            <th>Category</th>
-            <th>Priority</th>
-            <th>Source</th>
-            <th>Created</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (t of filtered(); track t.id) {
+      <div class="panel mt-6 overflow-x-auto">
+        <table class="data-table">
+          <thead>
             <tr>
-              <td><code>{{ t.number }}</code></td>
-              <td>{{ t.customerName }}</td>
-              <td class="subject" [title]="t.description" dir="auto">{{ t.subject }}</td>
-              <td><span class="badge">{{ t.category }}</span></td>
-              <td><span class="badge" [class]="'badge prio-' + t.priority.toLowerCase()">{{ t.priority }}</span></td>
-              <td>{{ t.createdByAi ? '🤖 AI' : '👤 Staff' }}</td>
-              <td class="muted">{{ t.createdAt | date: 'MMM d, HH:mm' }}</td>
-              <td>
-                <select [ngModel]="t.status" (ngModelChange)="changeStatus(t, $event)" [disabled]="t.status === 'Closed'">
-                  @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }
-                </select>
-              </td>
+              <th>Ticket</th>
+              <th>Customer</th>
+              <th>Subject</th>
+              <th>Priority</th>
+              <th>Opened by</th>
+              <th>Created</th>
+              <th>Status</th>
             </tr>
-          } @empty {
-            <tr><td colspan="8" class="muted center">No tickets found.</td></tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (t of filtered(); track t.id) {
+              <tr>
+                <td class="whitespace-nowrap"><code>{{ t.number }}</code></td>
+                <td class="whitespace-nowrap">{{ t.customerName }}</td>
+                <td class="min-w-60" [title]="t.description">
+                  <span class="block font-medium" dir="auto">{{ t.subject }}</span>
+                  <span class="text-[13px] text-soft">{{ t.category }}</span>
+                </td>
+                <td><span [class]="'status ' + t.priority.toLowerCase()">{{ t.priority }}</span></td>
+                <td>{{ t.createdByAi ? 'AI' : 'Staff' }}</td>
+                <td class="whitespace-nowrap text-soft">{{ t.createdAt | date: 'MMM d, HH:mm' }}</td>
+                <td>
+                  <select
+                    class="input w-auto! py-1.5! text-sm!"
+                    [attr.aria-label]="'Status of ' + t.number"
+                    [ngModel]="t.status"
+                    (ngModelChange)="changeStatus(t, $event)"
+                    [disabled]="t.status === 'Closed'">
+                    @for (s of statuses; track s) { <option [value]="s">{{ statusText[s] }}</option> }
+                  </select>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="py-10! text-center text-soft">{{ tickets().length ? 'No tickets match your search.' : 'No tickets yet.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
   `
 })
@@ -64,6 +72,8 @@ export class TicketsComponent {
   protected readonly tickets = signal<Ticket[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly statuses: TicketStatus[] = ['Open', 'InProgress', 'Resolved', 'Closed'];
+
+  protected readonly statusText: Record<TicketStatus, string> = { Open: 'Open', InProgress: 'In progress', Resolved: 'Resolved', Closed: 'Closed' };
 
   private readonly querySig = signal('');
   private readonly statusSig = signal<string>('');

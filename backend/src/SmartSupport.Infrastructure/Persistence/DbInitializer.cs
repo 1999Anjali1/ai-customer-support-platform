@@ -30,9 +30,11 @@ public sealed class DbInitializer(AppDbContext db, IPasswordHasher<User> hasher,
         logger.LogInformation("Demo data ready. Log in with any demo account, password {Password}", DemoPassword);
     }
 
+    private static readonly List<string> DemoEmails = ["fatima@demo.qa", "rahul@demo.qa", "sara@demo.qa", "admin@demo.qa"];
+
     /// <summary>
     /// Puts the customers back to their starting state: removes chats, tickets, refunds and accounts and adds them again.
-    /// Users keep their ids (open logins stay valid), and help articles keep their embeddings (no AI calls needed).
+    /// Accounts that visitors created are deleted. The four demo users keep their ids (open logins stay valid), and help articles keep their embeddings (no AI calls needed).
     /// </summary>
     public async Task ResetDemoAsync(CancellationToken ct = default)
     {
@@ -49,6 +51,7 @@ public sealed class DbInitializer(AppDbContext db, IPasswordHasher<User> hasher,
             await db.Users.ExecuteUpdateAsync(s => s.SetProperty(u => u.CustomerAccountId, (Guid?)null), ct);
             await db.Bills.ExecuteDeleteAsync(ct);
             await db.CustomerAccounts.ExecuteDeleteAsync(ct);
+            await db.Users.Where(u => !DemoEmails.Contains(u.Email)).ExecuteDeleteAsync(ct);
 
             var users = await db.Users.ToDictionaryAsync(u => u.Email, ct);
             var plans = await db.Plans.ToDictionaryAsync(p => p.Code, ct);

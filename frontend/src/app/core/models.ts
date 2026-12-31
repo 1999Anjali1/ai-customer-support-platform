@@ -1,4 +1,5 @@
 // Types mirror the .NET DTOs (enums are serialised as strings by the API).
+import type { IconName } from '../shared/icon.component';
 
 export type Role = 'Customer' | 'Agent' | 'Admin';
 export type ConversationStatus = 'Bot' | 'WaitingForAgent' | 'WithAgent' | 'Resolved';
@@ -187,16 +188,16 @@ export interface AnalyticsOverview {
 }
 
 /** Friendly labels for the AI tools, shown as chips under AI messages. */
-export const TOOL_LABELS: Record<string, { en: string; ar: string; icon: string }> = {
-  get_account_summary: { en: 'Checked your account', ar: 'تم فحص حسابك', icon: '👤' },
-  get_recent_bills: { en: 'Looked up your bills', ar: 'تم الاطلاع على فواتيرك', icon: '🧾' },
-  list_available_plans: { en: 'Compared plans', ar: 'تمت مقارنة الباقات', icon: '📶' },
-  change_plan: { en: 'Checked a plan change', ar: 'تم فحص تغيير الباقة', icon: '🔄' },
-  set_roaming: { en: 'Checked a roaming change', ar: 'تم فحص تغيير التجوال', icon: '✈️' },
-  request_refund: { en: 'Checked a refund request', ar: 'تم فحص طلب استرداد', icon: '💳' },
-  get_my_refunds: { en: 'Checked your refunds', ar: 'تم فحص طلبات الاسترداد', icon: '💳' },
-  create_support_ticket: { en: 'Opened a ticket', ar: 'تم فتح تذكرة', icon: '🎫' },
-  get_my_tickets: { en: 'Checked your tickets', ar: 'تم فحص التذاكر', icon: '📋' },
-  search_knowledge_base: { en: 'Searched help centre', ar: 'تم البحث في مركز المساعدة', icon: '📚' },
-  escalate_to_human_agent: { en: 'Transferred to an agent', ar: 'تم التحويل لموظف', icon: '🙋' }
+export const TOOL_LABELS: Record<string, { en: string; ar: string; icon: IconName }> = {
+  get_account_summary: { en: 'Checked your account', ar: 'تم فحص حسابك', icon: 'user' },
+  get_recent_bills: { en: 'Looked up your bills', ar: 'تم الاطلاع على فواتيرك', icon: 'receipt' },
+  list_available_plans: { en: 'Compared plans', ar: 'تمت مقارنة الباقات', icon: 'signal' },
+  change_plan: { en: 'Checked a plan change', ar: 'تم فحص تغيير الباقة', icon: 'refresh' },
+  set_roaming: { en: 'Checked a roaming change', ar: 'تم فحص تغيير التجوال', icon: 'plane' },
+  request_refund: { en: 'Checked a refund request', ar: 'تم فحص طلب استرداد', icon: 'card' },
+  get_my_refunds: { en: 'Checked your refunds', ar: 'تم فحص طلبات الاسترداد', icon: 'card' },
+  create_support_ticket: { en: 'Opened a ticket', ar: 'تم فتح تذكرة', icon: 'ticket' },
+  get_my_tickets: { en: 'Checked your tickets', ar: 'تم فحص التذاكر', icon: 'clipboard' },
+  search_knowledge_base: { en: 'Searched help centre', ar: 'تم البحث في مركز المساعدة', icon: 'book' },
+  escalate_to_human_agent: { en: 'Transferred to an agent', ar: 'تم التحويل لموظف', icon: 'hand' }
 };

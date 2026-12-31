@@ -1,76 +1,64 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { I18nService } from '../../core/i18n.service';
-import { DemoBannerComponent } from '../../layout/demo-banner.component';
+import { I18nService, TranslationKey } from '../../core/i18n.service';
+import { AuthLayoutComponent } from '../../layout/auth-layout.component';
 
 interface DemoAccount {
   email: string;
   name: string;
-  role: string;
-  note: string;
+  role: TranslationKey;
+  note: TranslationKey;
 }
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, DemoBannerComponent],
+  imports: [FormsModule, RouterLink, AuthLayoutComponent],
   template: `
-    <app-demo-banner />
-    <div class="login-page">
-      <section class="login-hero">
-        <div class="brand big">
-          <span class="brand-mark">S</span>
-          <strong>SmartSupport <em>AI</em></strong>
-        </div>
-        <h1>AI-first customer support,<br />with humans in the loop.</h1>
-        <ul class="hero-points">
-          <li><span>🤖</span> An AI agent that reads bills, changes plans and opens tickets through secure tools</li>
-          <li><span>📚</span> Answers grounded in the help centre with hybrid vector + keyword search (RAG)</li>
-          <li><span>🌐</span> Arabic &amp; English with automatic right-to-left layout</li>
-          <li><span>🎧</span> Live hand-over to human agents with AI summaries and suggested replies</li>
-        </ul>
-        <p class="muted small">Demo for the fictional operator “Sahab Telecom”, Qatar.</p>
-      </section>
+    <app-auth-layout>
+      <h2 class="text-3xl font-semibold tracking-tight">{{ i18n.t('signIn') }}</h2>
+      <p class="mt-2 text-soft">
+        {{ i18n.t('newHere') }}
+        <a routerLink="/signup" class="font-medium text-maroon-700 underline underline-offset-4">{{ i18n.t('createAccount') }}</a>
+      </p>
 
-      <section class="login-card card">
-        <div class="row between">
-          <h2>Sign in</h2>
-          <button type="button" class="btn ghost small" (click)="i18n.toggle()">
-            {{ i18n.lang() === 'en' ? 'العربية' : 'English' }}
+      <form (ngSubmit)="submit()" ngNativeValidate class="mt-7 grid gap-4">
+        <label class="field">
+          {{ i18n.t('email') }}
+          <input class="input" name="email" type="email" dir="ltr" [(ngModel)]="email" required autocomplete="username" />
+        </label>
+        <label class="field">
+          {{ i18n.t('password') }}
+          <input class="input" name="password" type="password" dir="ltr" [(ngModel)]="password" required autocomplete="current-password" />
+        </label>
+        @if (error()) {
+          <p class="alert" role="alert">{{ error() }}</p>
+        }
+        <button class="btn btn-primary min-h-11" type="submit" [disabled]="busy()">
+          {{ i18n.t(busy() ? 'signingIn' : 'signIn') }}
+        </button>
+      </form>
+
+      <h3 class="mt-9 font-medium">{{ i18n.t('demoTitle') }}</h3>
+      <p class="mt-0.5 text-sm text-soft">{{ i18n.t('demoHint') }}</p>
+      <div class="mt-3 divide-y divide-line rounded-lg border border-line">
+        @for (a of demo; track a.email) {
+          <button
+            type="button"
+            class="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-start first:rounded-t-lg last:rounded-b-lg enabled:hover:bg-maroon-50"
+            [disabled]="busy()"
+            (click)="use(a)">
+            <span>
+              <strong class="block font-medium"><bdi>{{ a.name }}</bdi></strong>
+              <small class="text-[13px] text-soft">{{ i18n.t(a.note) }}</small>
+            </span>
+            <span class="status">{{ i18n.t(a.role) }}</span>
           </button>
-        </div>
-
-        <form (ngSubmit)="submit()" class="stack">
-          <label>
-            Email
-            <input name="email" type="email" [(ngModel)]="email" required autocomplete="username" />
-          </label>
-          <label>
-            Password
-            <input name="password" type="password" [(ngModel)]="password" required autocomplete="current-password" />
-          </label>
-          @if (error()) {
-            <p class="alert error">{{ error() }}</p>
-          }
-          <button class="btn primary" type="submit" [disabled]="busy()">
-            {{ busy() ? 'Signing in…' : 'Sign in' }}
-          </button>
-        </form>
-
-        <div class="demo-accounts">
-          <p class="muted small">Demo accounts (password <code>Demo&#64;123</code>) – click to fill:</p>
-          @for (a of demo; track a.email) {
-            <button type="button" class="demo-account" (click)="use(a)">
-              <strong>{{ a.name }}</strong>
-              <span class="badge">{{ a.role }}</span>
-              <small>{{ a.note }}</small>
-            </button>
-          }
-        </div>
-      </section>
-    </div>
+        }
+      </div>
+    </app-auth-layout>
   `
 })
 export class LoginComponent {
@@ -84,28 +72,29 @@ export class LoginComponent {
   protected readonly error = signal<string | null>(null);
 
   protected readonly demo: DemoAccount[] = [
-    { email: 'rahul@demo.qa', name: 'Rahul Nair', role: 'Customer', note: 'Smart 50 plan, has an overdue bill' },
-    { email: 'fatima@demo.qa', name: 'Fatima Al-Marri', role: 'Customer', note: 'Smart 100 plan, prefers Arabic' },
-    { email: 'sara@demo.qa', name: 'Sara Thomas', role: 'Agent', note: 'Handles escalated chats' },
-    { email: 'admin@demo.qa', name: 'Omar Haddad', role: 'Admin', note: 'Knowledge base & analytics' }
+    { email: 'rahul@demo.qa', name: 'Rahul Nair', role: 'roleCustomer', note: 'demoRahul' },
+    { email: 'fatima@demo.qa', name: 'Fatima Al-Marri', role: 'roleCustomer', note: 'demoFatima' },
+    { email: 'sara@demo.qa', name: 'Sara Thomas', role: 'roleAgent', note: 'demoSara' },
+    { email: 'admin@demo.qa', name: 'Omar Haddad', role: 'roleAdmin', note: 'demoOmar' }
   ];
 
   constructor() {
     if (this.auth.isLoggedIn()) this.router.navigateByUrl(this.auth.homeFor(this.auth.role()));
   }
 
-  protected use(account: DemoAccount): void {
-    this.email = account.email;
-    this.password = 'Demo@123';
-    this.submit();
+  protected use(account: DemoAccount): Promise<void> {
+    return this.signIn(account.email, 'Demo@123');
   }
 
   protected async submit(): Promise<void> {
-    if (!this.email || !this.password) return;
+    if (this.email && this.password) await this.signIn(this.email, this.password);
+  }
+
+  private async signIn(email: string, password: string): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
     try {
-      const user = await this.auth.login(this.email, this.password);
+      const user = await this.auth.login(email, password);
       if (user.role === 'Customer') this.i18n.set(user.preferredLanguage);
       await this.router.navigateByUrl(this.auth.homeFor(user.role));
     } catch (err) {

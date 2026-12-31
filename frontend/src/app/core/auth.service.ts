@@ -1,10 +1,18 @@
-import { HttpClient, HttpInterceptorFn } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, tap } from 'rxjs';
 import { LoginResponse, Role, User } from './models';
 
 const STORAGE_KEY = 'ss.session';
+
+export interface SignUpInput {
+  fullName: string;
+  email: string;
+  password: string;
+  planCode: string;
+  language: string;
+}
 
 interface Session {
   token: string;
@@ -24,7 +32,20 @@ export class AuthService {
   readonly role = computed(() => this.user()?.role ?? null);
 
   async login(email: string, password: string): Promise<User> {
-    const res = await firstValueFrom(this.http.post<LoginResponse>('/api/auth/login', { email, password }));
+    return this.start(await firstValueFrom(this.http.post<LoginResponse>('/api/auth/login', { email, password })));
+  }
+
+  /** Creates a customer account and signs in. */
+  async signUp(input: SignUpInput): Promise<User> {
+    return this.start(await firstValueFrom(this.http.post<LoginResponse>('/api/auth/signup', input)));
+  }
+
+  /** Is the saved login still good? If the user was deleted, the API answers 401 and the interceptor signs out. */
+  checkSession(): void {
+    this.http.get<User>('/api/auth/me').subscribe({ error: () => undefined });
+  }
+
+  private start(res: LoginResponse): User {
     const session: Session = { token: res.token, expiresAt: res.expiresAt, user: res.user };
     this.session.set(session);
     try {
@@ -76,7 +97,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const token = auth.token();
   const request = token && req.url.startsWith('/api') ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
-  return next(request);
+  return next(request).pipe(
+    tap({
+      error: (err: unknown) => {
+        // Only if this token is still the current one: a late answer must not end a newer login.
+        if (err instanceof HttpErrorResponse && err.status === 401 && token && token === auth.token()) auth.logout();
+      }
+    })
+  );
 };
 
 /** Route guard: logged in and (optionally) one of the given roles. */
