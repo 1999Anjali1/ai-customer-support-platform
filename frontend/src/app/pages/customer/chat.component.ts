@@ -8,6 +8,7 @@ import { I18nService, TranslationKey } from '../../core/i18n.service';
 import { Account, Bill, ConversationStatus, MemoryNote, Message, PendingAction, TOOL_LABELS } from '../../core/models';
 import { RealtimeService, hubError } from '../../core/realtime.service';
 import { IconComponent, IconName } from '../../shared/icon.component';
+import { ChatTimePipe } from '../../shared/chat-time.pipe';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 
 const SUGGESTIONS = {
@@ -24,7 +25,7 @@ const SUGGESTIONS = {
 
 @Component({
   selector: 'app-chat',
-  imports: [FormsModule, MarkdownPipe, DatePipe, DecimalPipe, IconComponent],
+  imports: [FormsModule, MarkdownPipe, DatePipe, DecimalPipe, IconComponent, ChatTimePipe],
   host: { class: 'block h-full' },
   template: `
     <div class="grid h-full grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -92,7 +93,7 @@ const SUGGESTIONS = {
                       }
                     </div>
                   }
-                  <time class="text-xs text-soft">{{ m.createdAt | date: 'shortTime' }}</time>
+                  <time class="text-xs text-soft">{{ m.createdAt | chatTime }}</time>
                 </div>
               }
             }

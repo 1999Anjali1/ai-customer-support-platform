@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, ElementRef, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -7,6 +6,7 @@ import { ApiService, errorMessage } from '../../core/api.service';
 import { ConversationDetail, ConversationSummary, TOOL_LABELS } from '../../core/models';
 import { RealtimeService, hubError } from '../../core/realtime.service';
 import { IconComponent, IconName } from '../../shared/icon.component';
+import { ChatTimePipe } from '../../shared/chat-time.pipe';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 
 /**
@@ -17,7 +17,7 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
  */
 @Component({
   selector: 'app-agent-console',
-  imports: [FormsModule, DatePipe, MarkdownPipe, IconComponent],
+  imports: [FormsModule, MarkdownPipe, IconComponent, ChatTimePipe],
   host: { class: 'block h-full' },
   template: `
     <div class="console grid grid-cols-1 lg:h-full lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_20rem]">
@@ -40,7 +40,7 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
             </span>
             <span class="mt-1 block text-sm" dir="auto">{{ c.escalationReason }}</span>
             <span class="block truncate text-sm text-soft" dir="auto">{{ c.lastMessage }}</span>
-            <small class="mt-1 flex justify-between text-[13px] text-soft"><span>{{ c.language === 'ar' ? 'Arabic' : 'English' }}</span> <time>{{ c.escalatedAt | date: 'shortTime' }}</time></small>
+            <small class="mt-1 flex justify-between text-[13px] text-soft"><span>{{ c.language === 'ar' ? 'Arabic' : 'English' }}</span> <time>{{ c.escalatedAt | chatTime }}</time></small>
           </button>
         }
       </aside>
@@ -87,7 +87,7 @@ import { MarkdownPipe } from '../../shared/markdown.pipe';
                       @for (t of m.toolsUsed; track t) { <span class="inline-flex items-center gap-1.5"><app-icon [name]="toolIcon(t)" [size]="15" /> {{ toolLabel(t) }}</span> }
                     </div>
                   }
-                  <time class="text-xs text-soft">{{ m.createdAt | date: 'shortTime' }}</time>
+                  <time class="text-xs text-soft">{{ m.createdAt | chatTime }}</time>
                 </div>
               }
             }

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { I18nService } from './i18n.service';
 import { hubError } from './realtime.service';
+import { ChatTimePipe } from '../shared/chat-time.pipe';
 import { MarkdownPipe } from '../shared/markdown.pipe';
 import { TOOL_LABELS } from './models';
 
@@ -42,6 +43,16 @@ describe('MarkdownPipe', () => {
 
   it('returns empty string for empty input', () => {
     expect(new MarkdownPipe().transform(null)).toBe('');
+  });
+});
+
+describe('ChatTimePipe', () => {
+  const now = new Date(2026, 11, 31, 13, 31);
+
+  it('shows only the time for today, and the date for older messages', () => {
+    expect(new ChatTimePipe().transform(new Date(2026, 11, 31, 9, 5).toISOString(), now)).toBe('9:05 AM');
+    expect(new ChatTimePipe().transform(new Date(2026, 11, 30, 16, 40).toISOString(), now)).toBe('Dec 30, 4:40 PM');
+    expect(new ChatTimePipe().transform(null, now)).toBe('');
   });
 });
 
