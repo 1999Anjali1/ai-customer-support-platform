@@ -1,0 +1,97 @@
+/* SmartSupport AI – design tokens and the few parts that repeat on every page.
+   Everything else is Tailwind classes in the templates. Use logical classes
+   (ps-, me-, start-, text-start) so the whole website mirrors in Arabic. */
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+
+  /* Brand: Qatar maroon. Used for the customer and for the main button on a page. */
+  --color-maroon-50: #fbf2f5;
+  --color-maroon-100: #f5dfe6;
+  --color-maroon-200: #e8b9c7;
+  --color-maroon-600: #a31d47;
+  --color-maroon-700: #8a1538;
+  --color-maroon-800: #6d102c;
+  --color-maroon-900: #4f0b20;
+
+  /* Sea: everything the AI says or does. */
+  --color-sea-50: #ebf6f6;
+  --color-sea-100: #cfe8e9;
+  --color-sea-600: #0f7c82;
+  --color-sea-700: #0b6469;
+
+  /* Text and surfaces. */
+  --color-ink: #17242f;
+  --color-soft: #546371;
+  --color-line: #d9e1e7;
+  --color-mist: #f2f5f7;
+}
+
+@layer base {
+  html, body { @apply h-full; }
+  body { @apply bg-mist font-sans text-[15px] leading-normal text-ink antialiased; }
+  button, select, summary, label[for], a { @apply cursor-pointer; }
+  button:disabled, select:disabled { @apply cursor-not-allowed; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-maroon-700; }
+  code { @apply font-mono text-[0.9em]; }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .panel { @apply rounded-lg border border-line bg-white; }
+  .page { @apply mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-8; }
+  .page-title { @apply text-2xl font-semibold tracking-tight; }
+
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-line bg-white px-4 py-2 text-sm font-medium whitespace-nowrap text-ink transition-colors
+      enabled:hover:border-soft/50 enabled:hover:bg-mist disabled:opacity-50;
+  }
+  label.btn { @apply cursor-pointer hover:bg-mist focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-maroon-700; }
+  .btn-primary { @apply border-maroon-700 bg-maroon-700 text-white enabled:hover:border-maroon-800 enabled:hover:bg-maroon-800; }
+  .btn-quiet { @apply border-transparent bg-transparent text-soft enabled:hover:border-transparent enabled:hover:text-ink; }
+  .btn-sm { @apply min-h-9 px-3 py-1.5; }
+
+  .field { @apply grid gap-1.5 text-sm font-medium; }
+  .input {
+    @apply w-full rounded-md border border-[#b9c5ce] bg-white px-3 py-2.5 text-[15px] font-normal text-ink placeholder:text-soft/80
+      focus:border-maroon-700 focus:outline-2 focus:outline-offset-0 focus:outline-maroon-700/25 disabled:bg-mist disabled:text-soft;
+  }
+  .alert { @apply rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800; }
+
+  /* Status labels. The second class comes from the API, e.g. "status overdue". */
+  .status { @apply inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-slate-700; }
+  .status.paid, .status.indexed, .status.resolved, .status.approved { @apply bg-green-100 text-green-800; }
+  .status.unpaid, .status.pending, .status.pendingreview, .status.waitingforagent, .status.open, .status.medium { @apply bg-amber-100 text-amber-900; }
+  .status.overdue, .status.failed, .status.rejected, .status.high, .status.urgent { @apply bg-red-100 text-red-800; }
+  .status.withagent, .status.inprogress { @apply bg-blue-100 text-blue-800; }
+  .status.ai { @apply bg-sea-50 text-sea-700; }
+
+  .segmented { @apply inline-flex rounded-md border border-line bg-white p-1; }
+  .segmented button { @apply min-h-8 rounded px-3 text-sm font-medium text-soft hover:text-ink; }
+  .segmented button.active { @apply bg-maroon-50 text-maroon-700; }
+
+  .data-table { @apply w-full border-collapse text-sm; }
+  .data-table th { @apply border-b border-line px-4 py-3 text-start font-medium whitespace-nowrap text-soft; }
+  .data-table td { @apply border-b border-line px-4 py-3 align-middle; }
+  .data-table tbody tr:last-child td { @apply border-b-0; }
+  .data-table tbody tr:hover { @apply bg-mist/60; }
+
+  /* Markdown written by the AI: its tags can't carry Tailwind classes. */
+  .md p { @apply mb-2 last:mb-0; }
+  .md ul { @apply mb-2 list-disc ps-5 last:mb-0; }
+  .md ol { @apply mb-2 list-decimal ps-5 last:mb-0; }
+  .md li { @apply mb-0.5; }
+  .md strong { @apply font-semibold; }
+  .md a { @apply underline; }
+  .md :is(h1, h2, h3, h4) { @apply mb-1 font-semibold; }
+  .md table { @apply my-2 block overflow-x-auto text-sm; }
+  .md :is(th, td) { @apply border border-line px-2 py-1 text-start; }
+
+  .cursor { @apply ms-0.5 inline-block h-4 w-1.5 animate-pulse bg-sea-600 align-text-bottom; }
+  .typing i { @apply inline-block size-1.5 animate-bounce rounded-full bg-sea-600; }
+  .typing i:nth-child(2) { animation-delay: 0.15s; }
+  .typing i:nth-child(3) { animation-delay: 0.3s; }
+}

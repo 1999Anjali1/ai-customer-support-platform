@@ -32,7 +32,7 @@ After that, every merge to `main` with green checks goes live by itself.
 
 | Rule | Why |
 |---|---|
-| Chats, tickets, refunds and accounts are reset at every start, and every 6 hours when nobody is chatting | Visitors share the same demo accounts |
+| Chats, tickets, refunds and accounts (also accounts that visitors created) are reset at every start, and every 6 hours when nobody is chatting | Visitors share the same demo accounts |
 | Help articles can't be changed | Otherwise a visitor could change what the AI tells the next one |
 | At most 400 AI calls a day in total | Strangers can't use up the whole free quota |
 | A notice on every page | Others may see what a visitor types |

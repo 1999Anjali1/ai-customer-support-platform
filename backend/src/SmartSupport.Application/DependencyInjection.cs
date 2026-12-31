@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<AnalyticsService>();
         services.AddScoped<TicketService>();
         services.AddScoped<AccountService>();
+        services.AddScoped<SignUpService>();
         services.AddScoped<RefundService>();
         services.AddScoped<MemoryService>();
         services.AddScoped<PendingActionService>();

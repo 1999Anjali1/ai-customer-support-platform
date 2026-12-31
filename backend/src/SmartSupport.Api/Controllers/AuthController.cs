@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using SmartSupport.Api.Auth;
 using SmartSupport.Application.Abstractions;
+using SmartSupport.Application.Accounts;
 using SmartSupport.Domain.Entities;
 using SmartSupport.Domain.Enums;
 
@@ -38,13 +39,25 @@ public sealed class AuthController(IAppDbContext db, IPasswordHasher<User> hashe
         return new LoginResponse(token, expiresAt, ToDto(user));
     }
 
+    /// <summary>A new customer joins and is signed in straight away.</summary>
+    [HttpPost("signup")]
+    [AllowAnonymous]
+    [EnableRateLimiting("signup")]
+    public async Task<ActionResult<LoginResponse>> SignUp(SignUpRequest request, [FromServices] SignUpService signUp, CancellationToken ct)
+    {
+        var user = await signUp.SignUpAsync(request, hasher.HashPassword, ct);
+        var (token, expiresAt) = tokens.Create(user);
+        return new LoginResponse(token, expiresAt, ToDto(user));
+    }
+
+    /// <summary>Who is signed in. 401 when the user no longer exists, so the website returns to the login page.</summary>
     [HttpGet("me")]
     [Authorize]
     public async Task<ActionResult<UserDto>> Me(CancellationToken ct)
     {
         var id = User.GetUserId();
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
-        if (user is null) return NotFound();
+        if (user is null) return Unauthorized();
         return ToDto(user);
     }
 

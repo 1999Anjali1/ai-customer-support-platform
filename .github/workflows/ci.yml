@@ -83,6 +83,14 @@ jobs:
           echo "--- start chat"; curl -sf -X POST -H "Authorization: Bearer $CTOKEN" -H 'Content-Type: application/json' \
             -d '{"language":"en"}' http://localhost:5080/api/conversations/start | jq -c '{status: .conversation.status, messages: (.messages | length)}'
           echo "--- agent queue"; curl -sf -H "$AUTH" http://localhost:5080/api/agent/queue | jq length
+          echo "--- a new customer can sign up, once per email, and never as staff"
+          SIGNUP='{"fullName":"Aisha Test","email":"aisha@example.com","password":"green tea 42","planCode":"SMART-100","language":"en","role":"Admin"}'
+          NEW=$(curl -sf -X POST http://localhost:5080/api/auth/signup -H 'Content-Type: application/json' -d "$SIGNUP")
+          test "$(echo "$NEW" | jq -r .user.role)" = "Customer"
+          NTOKEN=$(echo "$NEW" | jq -r .token)
+          test "$(curl -sf -H "Authorization: Bearer $NTOKEN" http://localhost:5080/api/account/me | jq -r '.plan.code + " " + (.bills | length | tostring)')" = "SMART-100 1"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:5080/api/auth/signup -H 'Content-Type: application/json' -d "$SIGNUP")" = "400"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $NTOKEN" http://localhost:5080/api/refunds)" = "403"
           echo "--- unauthorised access is rejected"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5080/api/analytics/overview)" = "401"
       - uses: actions/setup-node@v4
@@ -150,10 +158,14 @@ jobs:
           echo "--- a restart resets the customers, and open logins still work"
           curl -sf -X DELETE http://localhost:4300/api/memory -H "Authorization: Bearer $RAHUL"
           test "$(curl -sf http://localhost:4300/api/memory -H "Authorization: Bearer $RAHUL" | jq length)" = "0"
+          NEW=$(curl -sf -X POST http://localhost:4300/api/auth/signup -H 'Content-Type: application/json' -d '{"fullName":"Visitor","email":"visitor@example.com","password":"green tea 42","planCode":"SMART-50","language":"en"}' | jq -r .token)
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4300/api/auth/me -H "Authorization: Bearer $NEW")" = "200"
           docker compose -f docker-compose.demo.yml restart app
           sleep 3; for i in $(seq 1 60); do curl -sf http://localhost:4300/health && break; sleep 2; done
           test "$(curl -sf http://localhost:4300/api/memory -H "Authorization: Bearer $RAHUL" | jq length)" = "1"
           test "$(curl -sf http://localhost:4300/api/account/me -H "Authorization: Bearer $RAHUL" | jq '.bills | length')" = "6"
+          echo "--- accounts made by visitors are deleted"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4300/api/auth/me -H "Authorization: Bearer $NEW")" = "401"
       - name: Live demo log
         if: always()
         run: docker compose -f docker-compose.demo.yml logs app | tail -60

@@ -1,9 +1,9 @@
 <h1 align="center">SmartSupport AI</h1>
 <p align="center"><b>AI-first customer support platform with human hand-over</b><br/>
-ASP.NET Core 10 · Angular 22 · PostgreSQL + pgvector · SignalR · Microsoft.Extensions.AI · Docker</p>
+ASP.NET Core 10 · Angular 22 · Tailwind CSS · PostgreSQL + pgvector · SignalR · Microsoft.Extensions.AI · Docker</p>
 
 <p align="center"><b><a href="https://smartsupport-ai-jdy0.onrender.com">▶ Try the live demo</a></b><br/>
-<sub>Free hosting: if nobody used it recently, the first visit takes about a minute. Click a demo account to sign in.</sub></p>
+<sub>Free hosting: if nobody used it recently, the first visit takes about a minute. Click a demo account, or create your own.</sub></p>
 
 <p align="center">
   <a href="https://github.com/1999Anjali1/ai-customer-support-platform/actions/workflows/ci.yml"><img src="https://github.com/1999Anjali1/ai-customer-support-platform/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -39,8 +39,10 @@ The agent gets an AI-written handover summary and suggested replies.
 | 🙋 **Human-in-the-loop** | Escalated chats appear instantly in the agent queue. Agents accept a chat, reply live, and use an **AI handover summary** and **suggested replies** grounded in the knowledge base. |
 | 🌐 **Arabic & English** | Language is detected per message. The UI switches to **right-to-left** and the AI replies in the customer's language. |
 | 📊 **Analytics** | AI resolution rate, escalations, average time to hand-over, and **LLM-classified sentiment and topics** (background job). Shown in Chart.js dashboards. |
+| 🆕 **Customer sign-up** | A new customer picks a plan and gets a line and a first bill. The role is fixed in code, so nobody can sign up as staff. Emails are unique, passwords are hashed, and sign-ups are rate-limited. Email verification is not included. |
+| 🎨 **Responsive UI** | Tailwind CSS with one set of design tokens, for phone, tablet and desktop, in left-to-right and right-to-left. |
 | 🔐 **Security** | JWT auth with role-based access (Customer / Agent / Admin), a SignalR auth token, rate-limited login, and ProblemDetails errors. |
-| 🧪 **Tested** | **36 scored AI quality questions** in English and Arabic, 90 xUnit tests, 20 MCP security checks, Vitest unit tests, an API smoke test against real PostgreSQL in CI, and **Playwright E2E tests** that run the full customer → AI → agent journey in Docker. |
+| 🧪 **Tested** | **36 scored AI quality questions** in English and Arabic, 108 xUnit tests, 20 MCP security checks, Vitest unit tests, an API smoke test against real PostgreSQL in CI, and **Playwright E2E tests** that run the full customer → AI → agent journey in Docker. |
 
 ## 🏗️ Architecture
 
