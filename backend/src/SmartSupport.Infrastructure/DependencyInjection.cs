@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SmartSupport.Application.Abstractions;
 using SmartSupport.Domain.Entities;
 using SmartSupport.Infrastructure.Ai;
+using SmartSupport.Infrastructure.Demo;
 using SmartSupport.Infrastructure.Knowledge;
 using SmartSupport.Infrastructure.Persistence;
 using SmartSupport.Infrastructure.Workers;
@@ -19,7 +20,7 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException("Connection string 'Default' is missing.");
 
         services.AddDbContext<AppDbContext>(options =>
-            options.UseNpgsql(connectionString, npgsql =>
+            options.UseNpgsql(ConnectionStrings.Normalize(connectionString), npgsql =>
             {
                 npgsql.UseVector();
                 npgsql.EnableRetryOnFailure(maxRetryCount: 5);
@@ -34,6 +35,9 @@ public static class DependencyInjection
 
         services.AddHostedService<KnowledgeIndexingWorker>();
         services.AddHostedService<ConversationInsightsWorker>();
+
+        services.Configure<DemoOptions>(configuration.GetSection(DemoOptions.Section));
+        services.AddHostedService<DemoResetWorker>();
 
         services.AddAi(configuration);
         return services;

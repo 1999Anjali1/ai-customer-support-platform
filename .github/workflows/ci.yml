@@ -134,3 +134,26 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t smartsupport-api ./backend
       - run: docker build -t smartsupport-web ./frontend
+      - name: Live demo – start it and check the public-demo rules
+        run: |
+          set -e
+          docker compose -f docker-compose.demo.yml up -d --build
+          for i in $(seq 1 60); do curl -sf http://localhost:4300/health && break; sleep 2; done
+          curl -sf http://localhost:4300/ | grep -q "<app-root"
+          curl -sf http://localhost:4300/chat | grep -q "<app-root"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4300/api/does-not-exist)" = "404"
+          test "$(curl -sf http://localhost:4300/api/demo | jq .isPublic)" = "true"
+          login() { curl -sf -X POST http://localhost:4300/api/auth/login -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"Demo@123\"}" | jq -r .token; }
+          ADMIN=$(login admin@demo.qa); RAHUL=$(login rahul@demo.qa)
+          echo "--- help articles are read-only"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:4300/api/knowledge -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' -d '{"title":"x","category":"x","language":"en","content":"x"}')" = "403"
+          echo "--- a restart resets the customers, and open logins still work"
+          curl -sf -X DELETE http://localhost:4300/api/memory -H "Authorization: Bearer $RAHUL"
+          test "$(curl -sf http://localhost:4300/api/memory -H "Authorization: Bearer $RAHUL" | jq length)" = "0"
+          docker compose -f docker-compose.demo.yml restart app
+          sleep 3; for i in $(seq 1 60); do curl -sf http://localhost:4300/health && break; sleep 2; done
+          test "$(curl -sf http://localhost:4300/api/memory -H "Authorization: Bearer $RAHUL" | jq length)" = "1"
+          test "$(curl -sf http://localhost:4300/api/account/me -H "Authorization: Bearer $RAHUL" | jq '.bills | length')" = "6"
+      - name: Live demo log
+        if: always()
+        run: docker compose -f docker-compose.demo.yml logs app | tail -60

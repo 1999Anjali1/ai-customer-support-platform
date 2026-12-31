@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 using SmartSupport.Api.Auth;
 using SmartSupport.Api.Hubs;
@@ -10,6 +10,7 @@ using SmartSupport.Api.Mcp;
 using SmartSupport.Application;
 using SmartSupport.Application.Abstractions;
 using SmartSupport.Infrastructure;
+using SmartSupport.Infrastructure.Demo;
 using SmartSupport.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -78,21 +79,21 @@ builder.Services.AddCors(o => o.AddPolicy("frontend", p => p
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    o.AddFixedWindowLimiter("login", limiter =>
-    {
-        limiter.PermitLimit = 10;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueLimit = 0;
-        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-    });
+    // Per address, so one visitor can't lock everybody else out.
+    o.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var app = builder.Build();
+var demo = app.Services.GetRequiredService<IOptions<DemoOptions>>().Value;
 
 // ---------------------------------------------------------------- database + demo data
 using (var scope = app.Services.CreateScope())
 {
-    await scope.ServiceProvider.GetRequiredService<DbInitializer>().InitializeAsync();
+    var database = scope.ServiceProvider.GetRequiredService<DbInitializer>();
+    await database.InitializeAsync();
+    if (demo.Public) await database.ResetDemoAsync(); // every visitor session starts clean
 }
 
 // ---------------------------------------------------------------- pipeline
@@ -110,7 +111,9 @@ app.MapControllers();
 app.MapHub<SupportHub>("/hubs/support");
 app.MapCustomerMcpServer(); // /mcp
 app.MapHealthChecks("/health");
-app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription();
+app.MapGet("/api/demo", () => new { isPublic = demo.Public }).ExcludeFromDescription();
+if (!app.UseBundledWebsite())
+    app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription();
 
 app.Run();
 

@@ -1,0 +1,33 @@
+# The live demo on your own computer, exactly as it runs on the internet:
+#   docker compose -f docker-compose.demo.yml up --build
+# Then open http://localhost:4300
+name: smartsupport-demo
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: smartsupport
+      POSTGRES_PASSWORD: smartsupport
+      POSTGRES_DB: smartsupport
+    volumes:
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartsupport"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: postgresql://smartsupport:smartsupport@db:5432/smartsupport?sslmode=disable
+      Jwt__Key: local-demo-key-0123456789-abcdefghijklmnopqrstuvwxyz
+      AI__Chat__ApiKey: ${GEMINI_API_KEY:-}
+      Demo__Public: "true"
+    mem_limit: 512m # same as the free hosting plan
+    ports:
+      - "4300:8080"

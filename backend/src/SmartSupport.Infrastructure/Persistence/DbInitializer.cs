@@ -30,6 +30,37 @@ public sealed class DbInitializer(AppDbContext db, IPasswordHasher<User> hasher,
         logger.LogInformation("Demo data ready. Log in with any demo account, password {Password}", DemoPassword);
     }
 
+    /// <summary>
+    /// Puts the customers back to their starting state: removes chats, tickets, refunds and accounts and adds them again.
+    /// Users keep their ids (open logins stay valid), and help articles keep their embeddings (no AI calls needed).
+    /// </summary>
+    public async Task ResetDemoAsync(CancellationToken ct = default)
+    {
+        await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+            await db.RefundRequests.ExecuteDeleteAsync(ct);
+            await db.PendingActions.ExecuteDeleteAsync(ct);
+            await db.SupportTickets.ExecuteDeleteAsync(ct);
+            await db.Messages.ExecuteDeleteAsync(ct);
+            await db.Conversations.ExecuteDeleteAsync(ct);
+            await db.Users.ExecuteUpdateAsync(s => s.SetProperty(u => u.CustomerAccountId, (Guid?)null), ct);
+            await db.Bills.ExecuteDeleteAsync(ct);
+            await db.CustomerAccounts.ExecuteDeleteAsync(ct);
+
+            var users = await db.Users.ToDictionaryAsync(u => u.Email, ct);
+            var plans = await db.Plans.ToDictionaryAsync(p => p.Code, ct);
+            await SeedCustomersAsync(
+                plans["SMART-50"], plans["SMART-100"],
+                users["fatima@demo.qa"], users["rahul@demo.qa"], users["sara@demo.qa"], ct);
+
+            await transaction.CommitAsync(ct);
+        });
+        logger.LogInformation("Demo data was reset");
+    }
+
     private async Task SeedAsync(CancellationToken ct)
     {
         // ---------------------------------------------------------- plans
@@ -41,6 +72,31 @@ public sealed class DbInitializer(AppDbContext db, IPasswordHasher<User> hasher,
         legacy.IsActive = false;
         db.Plans.AddRange(smart50, smart100, smart150, unlimited, legacy);
 
+        // ---------------------------------------------------------- users
+        var fatima = NewUser("fatima@demo.qa", "Fatima Al-Marri", UserRole.Customer, "ar");
+        var rahul = NewUser("rahul@demo.qa", "Rahul Nair", UserRole.Customer, "en");
+        var agent = NewUser("sara@demo.qa", "Sara Thomas", UserRole.Agent, "en");
+        var admin = NewUser("admin@demo.qa", "Omar Haddad", UserRole.Admin, "en");
+        db.Users.AddRange(fatima, rahul, agent, admin);
+
+        // ---------------------------------------------------------- knowledge base
+        foreach (var (title, category, language, content) in SeedKnowledge.Articles)
+        {
+            db.KnowledgeArticles.Add(new KnowledgeArticle
+            {
+                Title = title,
+                Category = category,
+                Language = language,
+                Content = content.Trim(),
+                Status = ArticleStatus.Pending // the indexing worker picks these up on start
+            });
+        }
+        await SeedCustomersAsync(smart50, smart100, fatima, rahul, agent, ct);
+    }
+
+    /// <summary>Everything that changes while people use the demo.</summary>
+    private async Task SeedCustomersAsync(Plan smart50, Plan smart100, User fatima, User rahul, User agent, CancellationToken ct)
+    {
         // ---------------------------------------------------------- customer accounts
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var thisMonth = new DateOnly(today.Year, today.Month, 1);
@@ -68,26 +124,8 @@ public sealed class DbInitializer(AppDbContext db, IPasswordHasher<User> hasher,
         AddBills(rahulAccount, thisMonth, [50m, 50m, 68m, 50m, 57.5m, 50m], overdueMonths: 1);
 
         db.CustomerAccounts.AddRange(fatimaAccount, rahulAccount);
-
-        // ---------------------------------------------------------- users
-        var fatima = NewUser("fatima@demo.qa", "Fatima Al-Marri", UserRole.Customer, "ar", fatimaAccount);
-        var rahul = NewUser("rahul@demo.qa", "Rahul Nair", UserRole.Customer, "en", rahulAccount);
-        var agent = NewUser("sara@demo.qa", "Sara Thomas", UserRole.Agent, "en");
-        var admin = NewUser("admin@demo.qa", "Omar Haddad", UserRole.Admin, "en");
-        db.Users.AddRange(fatima, rahul, agent, admin);
-
-        // ---------------------------------------------------------- knowledge base
-        foreach (var (title, category, language, content) in SeedKnowledge.Articles)
-        {
-            db.KnowledgeArticles.Add(new KnowledgeArticle
-            {
-                Title = title,
-                Category = category,
-                Language = language,
-                Content = content.Trim(),
-                Status = ArticleStatus.Pending // the indexing worker picks these up on start
-            });
-        }
+        fatima.CustomerAccount = fatimaAccount;
+        rahul.CustomerAccount = rahulAccount;
 
         // ---------------------------------------------------------- tickets
         db.SupportTickets.Add(TwoDaysAgo(SupportTicket.Open(rahulAccount.Id, TicketCategory.Network, TicketPriority.High,
@@ -208,15 +246,14 @@ public sealed class DbInitializer(AppDbContext db, IPasswordHasher<User> hasher,
         Is5G = is5G
     };
 
-    private User NewUser(string email, string name, UserRole role, string language, CustomerAccount? account = null)
+    private User NewUser(string email, string name, UserRole role, string language)
     {
         var user = new User
         {
             Email = email,
             FullName = name,
             Role = role,
-            PreferredLanguage = language,
-            CustomerAccount = account
+            PreferredLanguage = language
         };
         user.PasswordHash = hasher.HashPassword(user, DemoPassword);
         return user;

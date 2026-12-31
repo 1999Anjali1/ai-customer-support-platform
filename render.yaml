@@ -1,0 +1,27 @@
+# One-click setup for the live demo on Render's free plan. Guide: docs/LIVE-DEMO.md
+services:
+  - type: web
+    name: smartsupport-ai
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass # only after all GitHub checks are green
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED # visitors' real addresses, for the login limit
+        value: "true"
+      - key: Demo__Public
+        value: "true"
+      - key: Demo__MaxAiCallsPerDay
+        value: "400"
+      - key: Jwt__Key
+        generateValue: true
+      # Render asks for these two. They are never stored in this file.
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: AI__Chat__ApiKey
+        sync: false
