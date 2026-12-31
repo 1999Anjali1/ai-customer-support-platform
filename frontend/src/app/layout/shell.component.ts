@@ -4,6 +4,7 @@ import { AuthService } from '../core/auth.service';
 import { I18nService, TranslationKey } from '../core/i18n.service';
 import { Role } from '../core/models';
 import { RealtimeService } from '../core/realtime.service';
+import { DemoBannerComponent } from './demo-banner.component';
 
 interface NavItem {
   path: string;
@@ -25,7 +26,7 @@ const NAV: NavItem[] = [
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DemoBannerComponent],
   template: `
     <header class="topbar">
       <a class="brand" [routerLink]="home()">
@@ -60,6 +61,7 @@ const NAV: NavItem[] = [
       </div>
     </header>
 
+    <app-demo-banner />
     <main class="page">
       <router-outlet />
     </main>

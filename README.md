@@ -35,7 +35,7 @@ The agent gets an AI-written handover summary and suggested replies.
 | 🌐 **Arabic & English** | Language is detected per message. The UI switches to **right-to-left** and the AI replies in the customer's language. |
 | 📊 **Analytics** | AI resolution rate, escalations, average time to hand-over, and **LLM-classified sentiment and topics** (background job). Shown in Chart.js dashboards. |
 | 🔐 **Security** | JWT auth with role-based access (Customer / Agent / Admin), a SignalR auth token, rate-limited login, and ProblemDetails errors. |
-| 🧪 **Tested** | 87 xUnit tests, Vitest unit tests, an API smoke test against real PostgreSQL in CI, and **Playwright E2E tests** that run the full customer → AI → agent journey in Docker. |
+| 🧪 **Tested** | 90 xUnit tests, Vitest unit tests, an API smoke test against real PostgreSQL in CI, and **Playwright E2E tests** that run the full customer → AI → agent journey in Docker. |
 
 ## 🏗️ Architecture
 
@@ -136,6 +136,14 @@ npm start
 cd backend  && dotnet test            # domain rules, chunking, search query builder, RRF, prompt building
 cd frontend && npm test               # i18n/RTL, markdown rendering, SignalR error handling
 cd e2e      && npx playwright test    # full journey against `docker compose up`
+```
+
+### Live demo version
+
+One container with the website and the API, for free hosting: data resets itself, help articles are read-only and AI calls are limited. Guide: [docs/LIVE-DEMO.md](docs/LIVE-DEMO.md).
+
+```bash
+docker compose -f docker-compose.demo.yml up --build   # http://localhost:4300
 ```
 
 ### MCP server check

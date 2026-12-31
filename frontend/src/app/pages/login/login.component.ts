@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { I18nService } from '../../core/i18n.service';
+import { DemoBannerComponent } from '../../layout/demo-banner.component';
 
 interface DemoAccount {
   email: string;
@@ -14,8 +15,9 @@ interface DemoAccount {
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule],
+  imports: [FormsModule, DemoBannerComponent],
   template: `
+    <app-demo-banner />
     <div class="login-page">
       <section class="login-hero">
         <div class="brand big">

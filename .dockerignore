@@ -1,0 +1,13 @@
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/.angular
+.git
+.env
+docker-compose.override.yml
+evals
+e2e
+mcp-check
+docs
+backend/tests

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmartSupport.Api.Auth;
+using SmartSupport.Api.Infrastructure;
 using SmartSupport.Application.Accounts;
 using SmartSupport.Application.Analytics;
 using SmartSupport.Application.Dtos;
@@ -73,11 +74,13 @@ public sealed class KnowledgeController(KnowledgeService knowledge) : Controller
 
     [HttpPost]
     [Authorize(Roles = "Admin")]
+    [NotInPublicDemo]
     public Task<KnowledgeArticleDto> Create(CreateArticleRequest request, CancellationToken ct) => knowledge.CreateAsync(request, ct);
 
     /// <summary>Upload a Markdown or text file as a new article.</summary>
     [HttpPost("upload")]
     [Authorize(Roles = "Admin")]
+    [NotInPublicDemo]
     [RequestSizeLimit(1_000_000)]
     public async Task<ActionResult<KnowledgeArticleDto>> Upload(
         IFormFile file, [FromForm] string category, [FromForm] string? language, CancellationToken ct)
@@ -95,6 +98,7 @@ public sealed class KnowledgeController(KnowledgeService knowledge) : Controller
 
     [HttpPut("{id:guid}")]
     [Authorize(Roles = "Admin")]
+    [NotInPublicDemo]
     public async Task<IActionResult> Update(Guid id, CreateArticleRequest request, CancellationToken ct)
     {
         await knowledge.UpdateAsync(id, request, ct);
@@ -103,6 +107,7 @@ public sealed class KnowledgeController(KnowledgeService knowledge) : Controller
 
     [HttpPost("{id:guid}/reindex")]
     [Authorize(Roles = "Admin")]
+    [NotInPublicDemo]
     public async Task<IActionResult> Reindex(Guid id, CancellationToken ct)
     {
         await knowledge.ReindexAsync(id, ct);
@@ -111,6 +116,7 @@ public sealed class KnowledgeController(KnowledgeService knowledge) : Controller
 
     [HttpDelete("{id:guid}")]
     [Authorize(Roles = "Admin")]
+    [NotInPublicDemo]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         await knowledge.DeleteAsync(id, ct);

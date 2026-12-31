@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenAI;
 using SmartSupport.Application.Abstractions;
+using SmartSupport.Infrastructure.Demo;
 
 namespace SmartSupport.Infrastructure.Ai;
 
@@ -84,7 +85,12 @@ public static class AiSetup
             });
         }
 
-        services.AddChatClient(sp => CreateChatClient(ai.Chat, sp.GetRequiredService<ILoggerFactory>()))
+        var demo = configuration.GetSection(DemoOptions.Section).Get<DemoOptions>() ?? new DemoOptions();
+        services.AddChatClient(sp =>
+            {
+                var client = CreateChatClient(ai.Chat, sp.GetRequiredService<ILoggerFactory>());
+                return demo.Public ? new DailyLimitChatClient(client, new DailyCounter(demo.MaxAiCallsPerDay)) : client;
+            })
             .UseFunctionInvocation();
 
         // Embeddings need a key (any value works for local Ollama). Without one, search falls back to keywords only.

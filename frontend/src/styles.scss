@@ -248,7 +248,7 @@ label.btn { color: var(--text); font-size: 0.9rem; }
 .demo-account:hover { border-color: var(--maroon); background: var(--maroon-50); }
 
 /* ---------- chat (shared by customer + agent) ---------- */
-.chat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.25rem; height: calc(100vh - 100px); }
+.chat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.25rem; height: calc(100vh - 100px - var(--notice, 0px)); }
 .chat-panel { display: flex; flex-direction: column; padding: 0; overflow: hidden; min-height: 0; }
 .chat-header {
   display: flex; justify-content: space-between; align-items: center; gap: 1rem;
@@ -318,6 +318,12 @@ label.btn { color: var(--text); font-size: 0.9rem; }
 .facts dt { color: var(--muted); } .facts dd { margin: 0; font-weight: 600; }
 .bills { list-style: none; padding: 0; margin: 0; font-size: 0.84rem; }
 .bills li { display: grid; grid-template-columns: 1fr auto auto; gap: 0.6rem; align-items: center; padding: 0.4rem 0; border-bottom: 1px dashed var(--border); }
+/* Full-height pages leave room for the notice, so the message box stays visible. */
+body:has(.demo-banner) { --notice: 40px; }
+.demo-banner {
+  margin: 0; padding: 0.55rem 1rem; text-align: center; font-size: 0.85rem;
+  background: var(--amber-50); color: var(--amber); border-bottom: 1px solid var(--border);
+}
 .connect { max-width: 760px; }
 .connect pre {
   padding: 0.9rem; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
@@ -329,7 +335,7 @@ label.btn { color: var(--text); font-size: 0.9rem; }
 .how-it-works { background: linear-gradient(160deg, #fff, var(--teal-50)); }
 
 /* ---------- agent console ---------- */
-.console { display: grid; grid-template-columns: 300px minmax(0, 1fr) 330px; gap: 1rem; height: calc(100vh - 100px); }
+.console { display: grid; grid-template-columns: 300px minmax(0, 1fr) 330px; gap: 1rem; height: calc(100vh - 100px - var(--notice, 0px)); }
 .queue { overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
 .queue .empty { margin-top: 1rem; text-align: center; }
 .queue-item {
