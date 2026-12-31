@@ -392,6 +392,10 @@ td select { padding: 0.3rem 0.5rem; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1200px) {
+  /* keep the menu on one line on small laptops */
+  .brand-text small, .user-meta small { display: none; }
+  .user-meta { white-space: nowrap; }
+  .nav { gap: 0; }
   .console { grid-template-columns: 260px minmax(0, 1fr); }
   .copilot { grid-column: 1 / -1; flex-direction: row; }
   .copilot .card { flex: 1; }
