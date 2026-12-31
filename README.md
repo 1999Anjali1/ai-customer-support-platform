@@ -2,14 +2,19 @@
 <p align="center"><b>AI-first customer support platform with human hand-over</b><br/>
 ASP.NET Core 10 · Angular 22 · PostgreSQL + pgvector · SignalR · Microsoft.Extensions.AI · Docker</p>
 
+<p align="center"><b><a href="https://smartsupport-ai-jdy0.onrender.com">▶ Try the live demo</a></b><br/>
+<sub>Free hosting: if nobody used it recently, the first visit takes about a minute. Click a demo account to sign in.</sub></p>
+
 <p align="center">
   <a href="https://github.com/1999Anjali1/ai-customer-support-platform/actions/workflows/ci.yml"><img src="https://github.com/1999Anjali1/ai-customer-support-platform/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/1999Anjali1/ai-customer-support-platform/actions/workflows/e2e.yml"><img src="https://github.com/1999Anjali1/ai-customer-support-platform/actions/workflows/e2e.yml/badge.svg" alt="E2E"></a>
 </p>
 
+**Try this in the demo:** sign in as *Rahul* and ask *"Change my plan to Smart 150"* (blocked by a rule in C#), then *"I was charged QAR 50 wrongly on last month's bill for a premium SMS. I want a refund"*. Type *"yes, confirm it"*: nothing happens until you press the button. Then sign in as *Sara* to approve the refund. (The demo is shared: if another visitor already asked for this refund, the AI will tell you so until the next reset.)
+
 SmartSupport AI is a customer support system for **Sahab Telecom**, a fictional mobile operator in Qatar.
 Customers chat with an **AI agent** in **Arabic or English**. The agent does more than answer questions: it
-reads the customer's bills, changes plans, turns roaming on, and opens tickets by calling **secure C# tools**.
+reads the customer's bills, prepares plan changes and refunds, and opens tickets by calling **secure C# tools**.
 It answers policy questions from the help centre using **RAG (hybrid vector + keyword search)**.
 When the AI can't help, or the customer asks for a person, the chat is **handed over live to a human agent**.
 The agent gets an AI-written handover summary and suggested replies.
@@ -35,7 +40,7 @@ The agent gets an AI-written handover summary and suggested replies.
 | 🌐 **Arabic & English** | Language is detected per message. The UI switches to **right-to-left** and the AI replies in the customer's language. |
 | 📊 **Analytics** | AI resolution rate, escalations, average time to hand-over, and **LLM-classified sentiment and topics** (background job). Shown in Chart.js dashboards. |
 | 🔐 **Security** | JWT auth with role-based access (Customer / Agent / Admin), a SignalR auth token, rate-limited login, and ProblemDetails errors. |
-| 🧪 **Tested** | 90 xUnit tests, Vitest unit tests, an API smoke test against real PostgreSQL in CI, and **Playwright E2E tests** that run the full customer → AI → agent journey in Docker. |
+| 🧪 **Tested** | **36 scored AI quality questions** in English and Arabic, 90 xUnit tests, 20 MCP security checks, Vitest unit tests, an API smoke test against real PostgreSQL in CI, and **Playwright E2E tests** that run the full customer → AI → agent journey in Docker. |
 
 ## 🏗️ Architecture
 
